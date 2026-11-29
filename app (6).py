@@ -21,90 +21,110 @@ html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Глубокий чистый фон с мягким свечением */
+/* Глубокий фон с двойным мягким свечением */
 .stApp {
-    background: radial-gradient(circle at 50% -10%, rgba(217, 119, 87, 0.14) 0%, #141413 45%, #0F0F0E 100%);
+    background:
+        radial-gradient(circle at 20% 0%, rgba(139, 92, 246, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 80% 0%, rgba(217, 119, 87, 0.14) 0%, transparent 45%),
+        #0F0F0E;
     color: #ECEBE6;
 }
 
-/* Скрываем лишний верхний мусор Streamlit */
 #MainMenu, footer, header[data-testid="stHeader"] {
     background: transparent !important;
 }
 
+/* Боковая панель */
 section[data-testid="stSidebar"] {
-    background-color: #111110 !important;
-    border-right: 1px solid #242321;
+    background: rgba(16, 16, 15, 0.96) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .block-container {
-    padding-top: 1.2rem !important;
+    padding-top: 1.1rem !important;
     padding-bottom: 6rem !important;
     max-width: 760px;
 }
 
-/* Минималистичный переключатель режимов со свечением */
+/* Переключатель режимов со свечением */
 div[data-testid="stRadio"] > div {
     display: flex;
     flex-direction: row;
     justify-content: center;
     gap: 0.45rem;
     flex-wrap: wrap;
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.7rem;
 }
 
 div[data-testid="stRadio"] label {
-    background: rgba(28, 27, 25, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: rgba(26, 25, 23, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 999px;
-    padding: 0.36rem 0.95rem;
+    padding: 0.38rem 0.95rem;
     color: #D8D7D0;
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 0 14px rgba(0, 0, 0, 0.35);
+    transition: all 0.22s ease;
+    backdrop-filter: blur(10px);
 }
 
 div[data-testid="stRadio"] label:hover {
-    border-color: #D97757;
-    box-shadow: 0 0 16px rgba(217, 119, 87, 0.35);
+    border-color: rgba(217, 119, 87, 0.75);
+    box-shadow: 0 0 18px rgba(217, 119, 87, 0.35), 0 0 28px rgba(139, 92, 246, 0.18);
     color: #FFFFFF;
+    transform: translateY(-1px);
 }
 
-/* Карточки сообщений с тонкой RGB-подсветкой и мягким свечением */
+/* Карточки сообщений со стеклянным эффектом и мягким свечением */
 div[data-testid="stChatMessage"] {
-    position: relative;
-    background: rgba(24, 24, 22, 0.92);
+    background: linear-gradient(145deg, rgba(28, 27, 25, 0.92), rgba(20, 20, 18, 0.95));
     border-radius: 18px;
     padding: 0.95rem 1.15rem;
-    margin-bottom: 0.8rem;
-    border: 1px solid transparent;
-    background-clip: padding-box;
+    margin-bottom: 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(12px);
     box-shadow:
-        0 0 0 1px rgba(217, 119, 87, 0.22),
-        0 6px 24px rgba(0, 0, 0, 0.35),
-        0 0 18px rgba(217, 119, 87, 0.08);
+        0 0 0 1px rgba(217, 119, 87, 0.14),
+        0 8px 28px rgba(0, 0, 0, 0.4),
+        0 0 22px rgba(217, 119, 87, 0.06);
+    transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
-/* Компактная плашка режима */
+div[data-testid="stChatMessage"]:hover {
+    border-color: rgba(217, 119, 87, 0.32);
+    box-shadow:
+        0 0 0 1px rgba(217, 119, 87, 0.26),
+        0 10px 30px rgba(0, 0, 0, 0.45),
+        0 0 26px rgba(139, 92, 246, 0.10);
+}
+
+/* Плашка режима */
 .mode-pill {
     display: inline-block;
     font-size: 0.72rem;
     font-weight: 600;
-    color: #E8A58E;
-    background: rgba(217, 119, 87, 0.12);
-    border: 1px solid rgba(217, 119, 87, 0.28);
+    color: #F2B5A0;
+    background: linear-gradient(90deg, rgba(217, 119, 87, 0.16), rgba(139, 92, 246, 0.14));
+    border: 1px solid rgba(217, 119, 87, 0.32);
     border-radius: 999px;
-    padding: 0.12rem 0.6rem;
+    padding: 0.14rem 0.65rem;
     margin-bottom: 0.45rem;
+    box-shadow: 0 0 12px rgba(217, 119, 87, 0.15);
 }
 
-/* Поле ввода со свечением */
+/* Поле ввода со свечением при фокусе */
 div[data-testid="stChatInput"] {
-    background-color: #1C1B19 !important;
+    background-color: #191816 !important;
     border-radius: 16px !important;
-    box-shadow: 0 0 22px rgba(217, 119, 87, 0.12) !important;
+    border: 1px solid rgba(217, 119, 87, 0.25) !important;
+    box-shadow: 0 0 24px rgba(217, 119, 87, 0.12), 0 0 36px rgba(139, 92, 246, 0.08) !important;
+    transition: all 0.25s ease !important;
+}
+
+div[data-testid="stChatInput"]:focus-within {
+    border-color: rgba(217, 119, 87, 0.65) !important;
+    box-shadow: 0 0 28px rgba(217, 119, 87, 0.28), 0 0 42px rgba(139, 92, 246, 0.18) !important;
 }
 
 section[data-testid="stSidebar"] button {
@@ -115,9 +135,9 @@ section[data-testid="stSidebar"] button {
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-# Новая минималистичная SVG-аватарка для ИИ (светящаяся искра на тёмном фоне)
-AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23FF7A59'/><stop offset='50%' stop-color='%23D97757'/><stop offset='100%' stop-color='%238B5CF6'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%231B1A18'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
-USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%23252421'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
+# Светящаяся минималистичная аватарка ИИ
+AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23FF7A59'/><stop offset='50%' stop-color='%23D97757'/><stop offset='100%' stop-color='%238B5CF6'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%23181715'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
+USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%2323221F'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
 
 
 def get_api_key() -> str:
@@ -172,7 +192,6 @@ def delete_chat(chat_id: str):
         st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
 
 
-# Минималистичная боковая панель с историей чатов
 with st.sidebar:
     if st.button("＋ Новый чат", use_container_width=True, type="primary"):
         create_new_chat()
@@ -197,7 +216,6 @@ with st.sidebar:
 active_id = st.session_state.active_chat_id
 current_chat = st.session_state.chats[active_id]
 
-# Только чистый переключатель режимов без лишних текстов
 mode = st.radio(
     "Режим",
     ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series"],
@@ -212,15 +230,15 @@ def estimate_smart_seconds(selected_mode: str, text: str, files_count: int) -> i
     if selected_mode == "⚡ TurboKafi":
         return 2 if (words < 30 and files_count == 0) else 3
     elif selected_mode == "☕ Kafi":
-        return min(max(5 + (words // 15) + (files_count * 4), 5), 20)
+        return min(max(3 + (words // 20) + (files_count * 3), 3), 10)
     elif selected_mode == "🌌 Spation":
-        return min(9 + (words // 15) + (files_count * 4), 24)
+        return min(8 + (words // 15) + (files_count * 4), 22)
     else:
-        return min(13 + (words // 12) + (files_count * 5), 35)
+        return min(12 + (words // 12) + (files_count * 5), 32)
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
-    """Минималистичная плашка с переливающейся RGB-обводкой, свечением и таймером."""
+    """Карточка ожидания с переливающейся RGB-обводкой, неоновым свечением и таймером."""
     html_code = f"""
     <div style="
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -228,12 +246,12 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
         padding: 2px;
         background: linear-gradient(90deg, #ff007f, #ff8c00, #ffe600, #00ff88, #00d4ff, #7a00ff, #ff007f);
         background-size: 300% 300%;
-        animation: rgbFlow 3s linear infinite;
-        box-shadow: 0 0 18px rgba(217, 119, 87, 0.25), 0 0 28px rgba(122, 0, 255, 0.16);
+        animation: rgbFlow 2.6s linear infinite;
+        box-shadow: 0 0 20px rgba(217, 119, 87, 0.30), 0 0 32px rgba(139, 92, 246, 0.22);
         box-sizing: border-box;
     ">
         <div style="
-            background-color: #161614;
+            background-color: #151513;
             border-radius: 12px;
             padding: 10px 14px;
             color: #ECEBE6;
@@ -248,7 +266,7 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
                     height: 8px;
                     border-radius: 50%;
                     background-color: #D97757;
-                    box-shadow: 0 0 8px #D97757;
+                    box-shadow: 0 0 10px #D97757;
                     animation: pulseDot 1s infinite;
                 "></span>
                 <span style="font-size: 13.5px; font-weight: 500; color: #E5E4DE;">{label}</span>
@@ -261,7 +279,7 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
                 border: 1px solid rgba(217, 119, 87, 0.35);
                 border-radius: 999px;
                 padding: 2px 11px;
-                min-width: 86px;
+                min-width: 82px;
                 text-align: center;
                 font-variant-numeric: tabular-nums;
             " id="timer-badge">{estimated_seconds} сек</div>
@@ -337,7 +355,7 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     return contents
 
 
-def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 18) -> str:
+def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 16) -> str:
     def _run():
         resp = client.models.generate_content(
             model=model_name,
@@ -355,21 +373,19 @@ def generate_reliable(
     models_and_configs: list[tuple[str, types.GenerateContentConfig | None, int]],
     contents: list,
 ) -> str:
-    """Надёжный вызов с автоповтором — срабатывает у любого пользователя с первого раза."""
     last_err = None
     for model_name, cfg, timeout_sec in models_and_configs:
-        for attempt in range(2):
+        for _ in range(2):
             try:
                 text = call_with_timeout(model_name, contents, cfg, timeout_sec=timeout_sec)
                 if text and text.strip():
                     return text
             except Exception as e:
                 last_err = e
-                time.sleep(0.35)
+                time.sleep(0.25)
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
-# Отрисовка истории с новой аватаркой
 for msg in current_chat["messages"]:
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
     with st.chat_message(msg["role"], avatar=avatar_img):
@@ -379,7 +395,6 @@ for msg in current_chat["messages"]:
             st.caption("📎 " + ", ".join(msg["files"]))
         st.markdown(msg["content"])
 
-# Минималистичное поле ввода
 submission = st.chat_input(
     "Сообщение...",
     accept_file="multiple",
@@ -419,7 +434,7 @@ if submission:
     with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
 
-        # 1. TURBOKAFI (1-2 сек, надёжный вызов без обрывов у друзей)
+        # 1. TURBOKAFI (1-2 сек)
         if mode == "⚡ TurboKafi":
             badge = "⚡ TurboKafi"
             render_rgb_countdown(status_box, "TurboKafi", est_sec)
@@ -434,29 +449,29 @@ if submission:
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_LITE, turbo_lite_cfg, 8),
-                    (MODEL_FAST, turbo_fast_cfg, 10),
+                    (MODEL_LITE, turbo_lite_cfg, 6),
+                    (MODEL_FAST, turbo_fast_cfg, 8),
                 ],
                 contents,
             )
 
-        # 2. KAFI (5-20 сек)
+        # 2. KAFI (быстрый развёрнутый ответ за 3-6 сек без зависаний)
         elif mode == "☕ Kafi":
             badge = "☕ Kafi"
             render_rgb_countdown(status_box, "Kafi", est_sec)
 
-            kafi_main_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Kafi — умный и дружелюбный ИИ. Дай полный, аккуратный и понятный ответ на русском языке.",
-                thinking_config=types.ThinkingConfig(thinking_budget=1024),
+            kafi_lite_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Kafi — умный и дружелюбный ИИ. Дай полный, аккуратный и понятный ответ на русском языке с учётом контекста диалога.",
             )
-            kafi_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Kafi — умный ИИ. Дай полный и понятный ответ на русском языке.",
+            kafi_fast_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Kafi — умный и дружелюбный ИИ. Дай полный, аккуратный и понятный ответ на русском языке.",
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_FAST, kafi_main_cfg, 20),
-                    (MODEL_LITE, kafi_backup_cfg, 14),
+                    (MODEL_LITE, kafi_lite_cfg, 8),
+                    (MODEL_FAST, kafi_fast_cfg, 8),
                 ],
                 contents,
             )
