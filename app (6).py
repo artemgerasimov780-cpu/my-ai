@@ -151,7 +151,10 @@ def get_api_key() -> str:
 api_key = get_api_key()
 
 if not api_key:
-    st.markdown('<div class="brand-header"><span class="brand-icon">✦</span><span class="brand-title">Kafi Studio</span></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="brand-header"><span class="brand-icon">✦</span><span class="brand-title">Kafi Studio</span></div>',
+        unsafe_allow_html=True,
+    )
     with st.expander("🔑 Настройка API-ключа", expanded=True):
         api_key = st.text_input("Вставь Gemini API Key", type="password")
     if not api_key:
@@ -159,7 +162,8 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-# Актуальные модели Gemini API
+# Актуальные модели Gemini API (основные + быстрый резерв от перегрузки 503)
+MODEL_LITE = "gemini-3.5-flash-lite"
 MODEL_FAST = "gemini-3.5-flash"
 MODEL_PRO = "gemini-3.5-pro"
 
@@ -203,7 +207,6 @@ with st.sidebar:
     st.markdown("---")
     st.caption("История чатов")
 
-    # Показываем чаты от новых к старым
     chat_ids = list(st.session_state.chats.keys())[::-1]
     for cid in chat_ids:
         chat_info = st.session_state.chats[cid]
@@ -247,7 +250,7 @@ mode = st.radio(
 )
 
 if mode == "⚡ Kafi (Турбо)":
-    st.caption("⚡ **Kafi** — мгновенный старт ответа по словам без задержек.")
+    st.caption("⚡ **Kafi** — мгновенный старт ответа по словам без задержек и сбоев.")
 elif mode == "🌌 Spation":
     st.caption("🌌 **Spation** — умный режим с живым поиском Google и анализом файлов.")
 else:
@@ -367,6 +370,24 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     return contents
 
 
+def generate_with_fallback(models_and_configs: list[tuple[str, types.GenerateContentConfig | None]], contents: list) -> str:
+    """Пробует модели по очереди при временной перегрузке 503."""
+    last_err = None
+    for model_name, cfg in models_and_configs:
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=cfg,
+            )
+            if resp.text:
+                return resp.text
+        except Exception as e:
+            last_err = e
+            continue
+    return f"Серверы временно перегружены, попробуй ещё раз через пару секунд. ({last_err})"
+
+
 # Отрисовка истории активного чата
 for msg in current_chat["messages"]:
     with st.chat_message(msg["role"]):
@@ -388,7 +409,7 @@ if submission:
     uploaded_files = list(submission.files) if submission.files else []
     file_names = [f.name for f in uploaded_files]
 
-    # Если это первое сообщение в чате — автоматически даём чату название в списке слева
+    # Автоназвание чата в списке слева по первому сообщению
     if len(current_chat["messages"]) == 0:
         raw_title = user_text.strip() if user_text.strip() else (file_names[0] if file_names else "Чат")
         current_chat["title"] = raw_title[:26] + ("..." if len(raw_title) > 26 else "")
@@ -418,101 +439,43 @@ if submission:
     with st.chat_message("assistant"):
         status_box = st.empty()
 
-        # 1. KAFI ТУРБО — потоковая выдача текста по словам без ожидания конца
+        # 1. KAFI ТУРБО — потоковая выдача по словам + авторезерв на flash-lite при 503
         if mode == "⚡ Kafi (Турбо)":
             badge = "⚡ Kafi"
             render_rgb_countdown(status_box, "⚡ Kafi мгновенно отвечает...", 3)
             st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
             stream_placeholder = st.empty()
             full_text = ""
+            last_error = None
 
-            try:
-                fast_config = types.GenerateContentConfig(
-                    system_instruction="Ты Kafi — сверхбыстрый ИИ-ассистент. Отвечай на русском языке сразу по сути, чётко и без воды.",
-                    thinking_config=types.ThinkingConfig(thinking_budget=0),
-                )
-                for chunk in client.models.generate_content_stream(
-                    model=MODEL_FAST,
-                    contents=contents,
-                    config=fast_config,
-                ):
-                    if not full_text:
-                        status_box.empty()
-                    if chunk.text:
-                        full_text += chunk.text
-                        stream_placeholder.markdown(full_text + "▌")
-                status_box.empty()
-                answer_text = full_text if full_text else "Не удалось получить ответ."
-                stream_placeholder.markdown(answer_text)
-            except Exception as e:
-                status_box.empty()
-                answer_text = f"Ошибка API: {e}"
-                stream_placeholder.markdown(answer_text)
+            fast_config = types.GenerateContentConfig(
+                system_instruction="Ты Kafi — сверхбыстрый ИИ-ассистент. Отвечай на русском языке сразу по сути, чётко и без воды.",
+                thinking_config=types.ThinkingConfig(thinking_budget=0),
+            )
 
-        # 2. SPATION — поиск Google + умный ответ
+            for candidate_model in [MODEL_LITE, MODEL_FAST]:
+                try:
+                    for chunk in client.models.generate_content_stream(
+                        model=candidate_model,
+                        contents=contents,
+                        config=fast_config,
+                    ):
+                        if not full_text:
+                            status_box.empty()
+                        if chunk.text:
+                            full_text += chunk.text
+                            stream_placeholder.markdown(full_text + "▌")
+                    if full_text:
+                        break
+                except Exception as e:
+                    last_error = e
+                    continue
+
+            status_box.empty()
+            answer_text = full_text if full_text else f"Сервер временно перегружен, попробуй ещё раз: {last_error}"
+            stream_placeholder.markdown(answer_text)
+
+        # 2. SPATION — поиск Google + умный ответ с резервом
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
-            render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", 12)
-            try:
-                spation_config = types.GenerateContentConfig(
-                    system_instruction="Ты Spation — умный ИИ с доступом к поиску Google. Отвечай на русском языке, опираясь на свежие факты из сети и контекст переписки.",
-                    tools=[types.Tool(google_search=types.GoogleSearch())],
-                    thinking_config=types.ThinkingConfig(thinking_budget=1024),
-                )
-                resp = client.models.generate_content(
-                    model=MODEL_FAST,
-                    contents=contents,
-                    config=spation_config,
-                )
-                answer_text = resp.text or "Не удалось получить ответ."
-            except Exception:
-                resp = client.models.generate_content(
-                    model=MODEL_FAST,
-                    contents=contents,
-                )
-                answer_text = resp.text or "Не удалось получить ответ."
-
-            status_box.empty()
-            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
-            st.markdown(answer_text)
-
-        # 3. PRO SERIES — глубокое мышление и проверка
-        else:
-            badge = "👑 Pro Series"
-            render_rgb_countdown(status_box, "👑 Pro Series глубоко анализирует...", 22)
-            try:
-                pro_config = types.GenerateContentConfig(
-                    system_instruction="Ты Pro Series — флагманский ИИ для сложного кода, анализа документов и фото. Думай глубоко, проверяй всё на ошибки и отвечай на русском языке.",
-                    tools=[types.Tool(google_search=types.GoogleSearch())],
-                    thinking_config=types.ThinkingConfig(thinking_budget=4096),
-                )
-                resp = client.models.generate_content(
-                    model=MODEL_PRO,
-                    contents=contents,
-                    config=pro_config,
-                )
-                answer_text = resp.text or "Не удалось получить ответ."
-            except Exception:
-                backup_config = types.GenerateContentConfig(
-                    system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный и проверенный ответ на русском языке.",
-                    thinking_config=types.ThinkingConfig(thinking_budget=2048),
-                )
-                resp = client.models.generate_content(
-                    model=MODEL_FAST,
-                    contents=contents,
-                    config=backup_config,
-                )
-                answer_text = resp.text or "Не удалось получить ответ."
-
-            status_box.empty()
-            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
-            st.markdown(answer_text)
-
-    current_chat["messages"].append(
-        {
-            "role": "assistant",
-            "content": answer_text,
-            "badge": badge,
-        }
-    )
-    st.rerun()
+            render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", 12
