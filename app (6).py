@@ -38,7 +38,7 @@ section[data-testid="stSidebar"] .block-container {
 .block-container {
     padding-top: 1.3rem !important;
     padding-bottom: 6.5rem !important;
-    max-width: 820px;
+    max-width: 840px;
 }
 
 .brand-header {
@@ -73,7 +73,7 @@ div[data-testid="stRadio"] > div {
     display: flex;
     flex-direction: row;
     justify-content: center;
-    gap: 0.5rem;
+    gap: 0.45rem;
     flex-wrap: wrap;
 }
 
@@ -81,9 +81,9 @@ div[data-testid="stRadio"] label {
     background-color: #22211F;
     border: 1px solid #353430;
     border-radius: 999px;
-    padding: 0.4rem 1rem;
+    padding: 0.38rem 0.92rem;
     color: #DFDDD6;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.18s ease;
@@ -231,46 +231,51 @@ st.markdown(
 
 mode = st.radio(
     "Режим:",
-    ["⚡ Kafi (Турбо)", "🌌 Spation", "👑 Pro Series"],
+    ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series"],
     index=0,
     horizontal=True,
     label_visibility="collapsed",
 )
 
-if mode == "⚡ Kafi (Турбо)":
-    st.caption("⚡ **Kafi** — мгновенный старт ответа по словам без задержек.")
+if mode == "⚡ TurboKafi":
+    st.caption("⚡ **TurboKafi** — сверхбыстрый ответ за 1–2 секунды без лишних раздумий.")
+elif mode == "☕ Kafi":
+    st.caption("☕ **Kafi** — сбалансированный умный режим (ответ за 5–20 сек).")
 elif mode == "🌌 Spation":
-    st.caption("🌌 **Spation** — умный режим с живым поиском Google и анализом файлов.")
+    st.caption("🌌 **Spation** — поиск актуальной информации в Google и разбор файлов.")
 else:
-    st.caption("👑 **Pro Series** — глубокий анализ, код, логика и проверка фактов.")
+    st.caption("👑 **Pro Series** — глубокий анализ сложного кода, логики и документов.")
 
 
 def estimate_smart_seconds(selected_mode: str, text: str, files_count: int, history_len: int) -> int:
-    """Рассчитывает реальное время ожидания с запасом под сложность запроса."""
+    """Рассчитывает реальное время ожидания с запасом под выбранный режим и сложность."""
     words = len(text.split())
     has_code_or_complex = any(
         k in text.lower()
         for k in ["код", "script", "python", "ошибк", "почему", "напиши", "сделай", "таблиц", "анализ", "сравни"]
     )
 
-    if selected_mode == "⚡ Kafi (Турбо)":
-        base = 3
-        extra = (words // 25) + (files_count * 3) + (1 if has_code_or_complex else 0)
-        return min(base + extra + 1, 14)
+    if selected_mode == "⚡ TurboKafi":
+        return 2 if (words < 30 and files_count == 0) else 3
+
+    elif selected_mode == "☕ Kafi":
+        base = 5
+        extra = (words // 15) + (files_count * 4) + (3 if has_code_or_complex else 0) + (history_len // 6)
+        return min(max(base + extra, 5), 20)
 
     elif selected_mode == "🌌 Spation":
-        base = 7
-        extra = (words // 18) + (files_count * 4) + (3 if has_code_or_complex else 0) + (history_len // 6)
+        base = 8
+        extra = (words // 15) + (files_count * 4) + (3 if has_code_or_complex else 0)
         return min(base + extra + 2, 24)
 
     else:  # Pro Series
-        base = 11
-        extra = (words // 12) + (files_count * 5) + (4 if has_code_or_complex else 0) + (history_len // 4)
+        base = 12
+        extra = (words // 12) + (files_count * 5) + (4 if has_code_or_complex else 0)
         return min(base + extra + 3, 35)
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
-    """Карточка ожидания с RGB-обводкой и умным обратным отсчётом с автозапасом."""
+    """Карточка ожидания с RGB-обводкой и живым таймером с автозапасом."""
     html_code = f"""
     <div style="
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -337,10 +342,10 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
                 badge.textContent = "Осталось: " + left + " сек";
             }} else if (!extended) {{
                 extended = true;
-                left = 5;
-                badge.textContent = "+5 сек (проверяю)";
+                left = 4;
+                badge.textContent = "+4 сек (дописываю)";
             }} else {{
-                badge.textContent = "Финальный штрих...";
+                badge.textContent = "Почти готово...";
                 clearInterval(interval);
             }}
         }}, 1000);
@@ -385,8 +390,7 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     return contents
 
 
-def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 16) -> str:
-    """Вызывает модель с жёстким таймаутом, чтобы интерфейс никогда не зависал бесконечно."""
+def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 18) -> str:
     def _run():
         resp = client.models.generate_content(
             model=model_name,
@@ -412,9 +416,9 @@ def generate_with_fallback(
                 return text
         except Exception as e:
             last_err = e
-            time.sleep(0.3)
+            time.sleep(0.25)
             continue
-    return f"Серверы Google сейчас перегружены, попробуй отправить запрос ещё раз. ({last_err})"
+    return f"Серверы сейчас перегружены, попробуй отправить запрос ещё раз. ({last_err})"
 
 
 for msg in current_chat["messages"]:
@@ -464,26 +468,29 @@ if submission:
     with st.chat_message("assistant"):
         status_box = st.empty()
 
-        # 1. KAFI ТУРБО
-        if mode == "⚡ Kafi (Турбо)":
-            badge = "⚡ Kafi"
-            render_rgb_countdown(status_box, "⚡ Kafi мгновенно отвечает...", est_sec)
+        # 1. TURBOKAFI — ответ за 1-2 секунды (потоково, без thinking_budget чтобы не было 400 ошибки)
+        if mode == "⚡ TurboKafi":
+            badge = "⚡ TurboKafi"
+            render_rgb_countdown(status_box, "⚡ TurboKafi отвечает за 1–2 сек...", est_sec)
             st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
             stream_placeholder = st.empty()
             full_text = ""
             last_error = None
 
-            fast_config = types.GenerateContentConfig(
-                system_instruction="Ты Kafi — сверхбыстрый ИИ-ассистент. Отвечай на русском языке сразу по сути, чётко и без воды.",
+            turbo_lite_cfg = types.GenerateContentConfig(
+                system_instruction="Ты TurboKafi — сверхбыстрый ИИ. Отвечай на русском языке мгновенно, коротко и по делу.",
+            )
+            turbo_fast_cfg = types.GenerateContentConfig(
+                system_instruction="Ты TurboKafi — сверхбыстрый ИИ. Отвечай на русском языке мгновенно, коротко и по делу.",
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
-            for candidate_model in [MODEL_LITE, MODEL_FAST, MODEL_LITE]:
+            for candidate_model, candidate_cfg in [(MODEL_LITE, turbo_lite_cfg), (MODEL_FAST, turbo_fast_cfg)]:
                 try:
                     for chunk in client.models.generate_content_stream(
                         model=candidate_model,
                         contents=contents,
-                        config=fast_config,
+                        config=candidate_cfg,
                     ):
                         if not full_text:
                             status_box.empty()
@@ -494,14 +501,39 @@ if submission:
                         break
                 except Exception as e:
                     last_error = e
-                    time.sleep(0.4)
+                    time.sleep(0.2)
                     continue
 
             status_box.empty()
-            answer_text = full_text if full_text else f"Сервер временно перегружен (503), нажми ещё раз: {last_error}"
+            answer_text = full_text if full_text else f"Сервер временно занят, нажми ещё раз: {last_error}"
             stream_placeholder.markdown(answer_text)
 
-        # 2. SPATION
+        # 2. KAFI — вдумчивый ответ за 5-20 секунд
+        elif mode == "☕ Kafi":
+            badge = "☕ Kafi"
+            render_rgb_countdown(status_box, "☕ Kafi формирует продуманный ответ...", est_sec)
+
+            kafi_main_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Kafi — умный и дружелюбный ИИ-ассистент. Дай полный, аккуратный и понятный ответ на русском языке с учётом контекста диалога.",
+                thinking_config=types.ThinkingConfig(thinking_budget=1024),
+            )
+            kafi_backup_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Kafi — умный ИИ-ассистент. Дай полный и понятный ответ на русском языке.",
+            )
+
+            answer_text = generate_with_fallback(
+                [
+                    (MODEL_FAST, kafi_main_cfg, 20),
+                    (MODEL_LITE, kafi_backup_cfg, 15),
+                ],
+                contents,
+            )
+
+            status_box.empty()
+            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
+            st.markdown(answer_text)
+
+        # 3. SPATION — поиск в Google + анализ
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
             render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", est_sec)
@@ -512,15 +544,14 @@ if submission:
                 thinking_config=types.ThinkingConfig(thinking_budget=1024),
             )
             spation_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Spation — умный ИИ-ассистент. Отвечай на русском языке точно, понятно и с опорой на историю диалога.",
-                thinking_config=types.ThinkingConfig(thinking_budget=512),
+                system_instruction="Ты Spation — умный ИИ-ассистент. Отвечай на русском языке точно и понятно.",
             )
 
             answer_text = generate_with_fallback(
                 [
-                    (MODEL_FAST, spation_search_cfg, 14),
-                    (MODEL_LITE, spation_search_cfg, 12),
-                    (MODEL_LITE, spation_backup_cfg, 10),
+                    (MODEL_FAST, spation_search_cfg, 16),
+                    (MODEL_LITE, spation_search_cfg, 14),
+                    (MODEL_LITE, spation_backup_cfg, 12),
                 ],
                 contents,
             )
@@ -529,7 +560,7 @@ if submission:
             st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
             st.markdown(answer_text)
 
-        # 3. PRO SERIES (быстрый и гарантированный ответ без зависаний)
+        # 4. PRO SERIES — глубокий анализ и код
         else:
             badge = "👑 Pro Series"
             render_rgb_countdown(status_box, "👑 Pro Series глубоко анализирует...", est_sec)
@@ -540,20 +571,19 @@ if submission:
                 thinking_config=types.ThinkingConfig(thinking_budget=2048),
             )
             pro_fast_deep_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — флагманский экспертный ИИ. Проведи глубокий анализ, проверь логику и код на любые ошибки и дай структурированный, исчерпывающий ответ на русском языке.",
+                system_instruction="Ты Pro Series — флагманский экспертный ИИ. Проведи глубокий анализ, проверь логику и код на любые ошибки и дай структурированный ответ на русском языке.",
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 thinking_config=types.ThinkingConfig(thinking_budget=3072),
             )
             pro_lite_backup_cfg = types.GenerateContentConfig(
                 system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный, глубокий и проверенный ответ на русском языке.",
-                thinking_config=types.ThinkingConfig(thinking_budget=1024),
             )
 
             answer_text = generate_with_fallback(
                 [
-                    (MODEL_PRO, pro_main_cfg, 14),
-                    (MODEL_FAST, pro_fast_deep_cfg, 16),
-                    (MODEL_LITE, pro_lite_backup_cfg, 12),
+                    (MODEL_PRO, pro_main_cfg, 16),
+                    (MODEL_FAST, pro_fast_deep_cfg, 18),
+                    (MODEL_LITE, pro_lite_backup_cfg, 14),
                 ],
                 contents,
             )
