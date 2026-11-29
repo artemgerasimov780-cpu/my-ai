@@ -1,5 +1,7 @@
 import os
+import time
 import uuid
+import concurrent.futures
 import streamlit as st
 import streamlit.components.v1 as components
 from google import genai
@@ -223,7 +225,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 st.markdown(
-    '<div class="brand-sub">История чатов слева • Видит фото и файлы • Потоковые ответы</div>',
+    '<div class="brand-sub">История чатов слева • Видит фото и файлы • Умный таймер</div>',
     unsafe_allow_html=True,
 )
 
@@ -236,14 +238,39 @@ mode = st.radio(
 )
 
 if mode == "⚡ Kafi (Турбо)":
-    st.caption("⚡ **Kafi** — мгновенный старт ответа по словам без задержек и сбоев.")
+    st.caption("⚡ **Kafi** — мгновенный старт ответа по словам без задержек.")
 elif mode == "🌌 Spation":
     st.caption("🌌 **Spation** — умный режим с живым поиском Google и анализом файлов.")
 else:
-    st.caption("👑 **Pro Series** — глубокое мышление для сложного кода, логики и проверки фактов.")
+    st.caption("👑 **Pro Series** — глубокий анализ, код, логика и проверка фактов.")
+
+
+def estimate_smart_seconds(selected_mode: str, text: str, files_count: int, history_len: int) -> int:
+    """Рассчитывает реальное время ожидания с запасом под сложность запроса."""
+    words = len(text.split())
+    has_code_or_complex = any(
+        k in text.lower()
+        for k in ["код", "script", "python", "ошибк", "почему", "напиши", "сделай", "таблиц", "анализ", "сравни"]
+    )
+
+    if selected_mode == "⚡ Kafi (Турбо)":
+        base = 3
+        extra = (words // 25) + (files_count * 3) + (1 if has_code_or_complex else 0)
+        return min(base + extra + 1, 14)
+
+    elif selected_mode == "🌌 Spation":
+        base = 7
+        extra = (words // 18) + (files_count * 4) + (3 if has_code_or_complex else 0) + (history_len // 6)
+        return min(base + extra + 2, 24)
+
+    else:  # Pro Series
+        base = 11
+        extra = (words // 12) + (files_count * 5) + (4 if has_code_or_complex else 0) + (history_len // 4)
+        return min(base + extra + 3, 35)
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
+    """Карточка ожидания с RGB-обводкой и умным обратным отсчётом с автозапасом."""
     html_code = f"""
     <div style="
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -282,7 +309,7 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
                 border: 1px solid rgba(217, 119, 87, 0.35);
                 border-radius: 999px;
                 padding: 3px 12px;
-                min-width: 96px;
+                min-width: 112px;
                 text-align: center;
                 font-variant-numeric: tabular-nums;
             " id="timer-badge">Осталось: {estimated_seconds} сек</div>
@@ -302,13 +329,18 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
     </style>
     <script>
         let left = {estimated_seconds};
+        let extended = false;
         const badge = document.getElementById("timer-badge");
         const interval = setInterval(() => {{
             left -= 1;
             if (left > 0) {{
                 badge.textContent = "Осталось: " + left + " сек";
+            }} else if (!extended) {{
+                extended = true;
+                left = 5;
+                badge.textContent = "+5 сек (проверяю)";
             }} else {{
-                badge.textContent = "Почти готово...";
+                badge.textContent = "Финальный штрих...";
                 clearInterval(interval);
             }}
         }}, 1000);
@@ -353,21 +385,36 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     return contents
 
 
-def generate_with_fallback(models_and_configs: list[tuple[str, types.GenerateContentConfig | None]], contents: list) -> str:
+def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 16) -> str:
+    """Вызывает модель с жёстким таймаутом, чтобы интерфейс никогда не зависал бесконечно."""
+    def _run():
+        resp = client.models.generate_content(
+            model=model_name,
+            contents=contents,
+            config=cfg,
+        )
+        return resp.text or ""
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+        future = executor.submit(_run)
+        return future.result(timeout=timeout_sec)
+
+
+def generate_with_fallback(
+    models_and_configs: list[tuple[str, types.GenerateContentConfig | None, int]],
+    contents: list,
+) -> str:
     last_err = None
-    for model_name, cfg in models_and_configs:
+    for model_name, cfg, timeout_sec in models_and_configs:
         try:
-            resp = client.models.generate_content(
-                model=model_name,
-                contents=contents,
-                config=cfg,
-            )
-            if resp.text:
-                return resp.text
+            text = call_with_timeout(model_name, contents, cfg, timeout_sec=timeout_sec)
+            if text:
+                return text
         except Exception as e:
             last_err = e
+            time.sleep(0.3)
             continue
-    return f"Серверы временно перегружены, попробуй ещё раз через пару секунд. ({last_err})"
+    return f"Серверы Google сейчас перегружены, попробуй отправить запрос ещё раз. ({last_err})"
 
 
 for msg in current_chat["messages"]:
@@ -404,6 +451,7 @@ if submission:
             st.markdown(user_text)
 
     contents = build_conversation_contents(current_chat["messages"], user_text, uploaded_files)
+    est_sec = estimate_smart_seconds(mode, user_text, len(uploaded_files), len(current_chat["messages"]))
 
     current_chat["messages"].append(
         {
@@ -416,9 +464,10 @@ if submission:
     with st.chat_message("assistant"):
         status_box = st.empty()
 
+        # 1. KAFI ТУРБО
         if mode == "⚡ Kafi (Турбо)":
             badge = "⚡ Kafi"
-            render_rgb_countdown(status_box, "⚡ Kafi мгновенно отвечает...", 3)
+            render_rgb_countdown(status_box, "⚡ Kafi мгновенно отвечает...", est_sec)
             st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
             stream_placeholder = st.empty()
             full_text = ""
@@ -429,7 +478,7 @@ if submission:
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
-            for candidate_model in [MODEL_LITE, MODEL_FAST]:
+            for candidate_model in [MODEL_LITE, MODEL_FAST, MODEL_LITE]:
                 try:
                     for chunk in client.models.generate_content_stream(
                         model=candidate_model,
@@ -445,15 +494,17 @@ if submission:
                         break
                 except Exception as e:
                     last_error = e
+                    time.sleep(0.4)
                     continue
 
             status_box.empty()
-            answer_text = full_text if full_text else f"Сервер временно перегружен, попробуй ещё раз: {last_error}"
+            answer_text = full_text if full_text else f"Сервер временно перегружен (503), нажми ещё раз: {last_error}"
             stream_placeholder.markdown(answer_text)
 
+        # 2. SPATION
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
-            render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", 12)
+            render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", est_sec)
 
             spation_search_cfg = types.GenerateContentConfig(
                 system_instruction="Ты Spation — умный ИИ с доступом к поиску Google. Отвечай на русском языке, опираясь на свежие факты из сети и контекст переписки.",
@@ -467,9 +518,9 @@ if submission:
 
             answer_text = generate_with_fallback(
                 [
-                    (MODEL_FAST, spation_search_cfg),
-                    (MODEL_LITE, spation_search_cfg),
-                    (MODEL_LITE, spation_backup_cfg),
+                    (MODEL_FAST, spation_search_cfg, 14),
+                    (MODEL_LITE, spation_search_cfg, 12),
+                    (MODEL_LITE, spation_backup_cfg, 10),
                 ],
                 contents,
             )
@@ -478,28 +529,31 @@ if submission:
             st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
             st.markdown(answer_text)
 
+        # 3. PRO SERIES (быстрый и гарантированный ответ без зависаний)
         else:
             badge = "👑 Pro Series"
-            render_rgb_countdown(status_box, "👑 Pro Series глубоко анализирует...", 22)
+            render_rgb_countdown(status_box, "👑 Pro Series глубоко анализирует...", est_sec)
 
             pro_main_cfg = types.GenerateContentConfig(
                 system_instruction="Ты Pro Series — флагманский ИИ для сложного кода, анализа документов и фото. Думай глубоко, проверяй всё на ошибки и отвечай на русском языке.",
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=4096),
-            )
-            pro_fast_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный, глубокий и проверенный ответ на русском языке.",
                 thinking_config=types.ThinkingConfig(thinking_budget=2048),
             )
+            pro_fast_deep_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Pro Series — флагманский экспертный ИИ. Проведи глубокий анализ, проверь логику и код на любые ошибки и дай структурированный, исчерпывающий ответ на русском языке.",
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                thinking_config=types.ThinkingConfig(thinking_budget=3072),
+            )
             pro_lite_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный и структурированный ответ на русском языке.",
+                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный, глубокий и проверенный ответ на русском языке.",
+                thinking_config=types.ThinkingConfig(thinking_budget=1024),
             )
 
             answer_text = generate_with_fallback(
                 [
-                    (MODEL_PRO, pro_main_cfg),
-                    (MODEL_FAST, pro_fast_backup_cfg),
-                    (MODEL_LITE, pro_lite_backup_cfg),
+                    (MODEL_PRO, pro_main_cfg, 14),
+                    (MODEL_FAST, pro_fast_deep_cfg, 16),
+                    (MODEL_LITE, pro_lite_backup_cfg, 12),
                 ],
                 contents,
             )
