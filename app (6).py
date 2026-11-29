@@ -42,37 +42,8 @@ section[data-testid="stSidebar"] {
 
 .block-container {
     padding-top: 1.1rem !important;
-    padding-bottom: 6.2rem !important;
-    max-width: 780px;
-}
-
-div[data-testid="stRadio"] > div {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    gap: 0.45rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.75rem;
-}
-
-div[data-testid="stRadio"] label {
-    background: rgba(24, 24, 22, 0.88);
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    border-radius: 999px;
-    padding: 0.38rem 0.95rem;
-    color: #D8D7D0;
-    font-size: 0.84rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.22s ease;
-    backdrop-filter: blur(10px);
-}
-
-div[data-testid="stRadio"] label:hover {
-    border-color: rgba(217, 119, 87, 0.88);
-    box-shadow: 0 0 18px rgba(217, 119, 87, 0.40), 0 0 30px rgba(139, 92, 246, 0.24);
-    color: #FFFFFF;
-    transform: translateY(-1px);
+    padding-bottom: 2.5rem !important;
+    max-width: 820px;
 }
 
 div[data-testid="stChatMessage"] {
@@ -110,6 +81,13 @@ div[data-testid="stChatMessage"]:hover {
     box-shadow: 0 0 14px rgba(217, 119, 87, 0.18);
 }
 
+.mode-pill-huper {
+    color: #A5F3FC;
+    background: linear-gradient(90deg, rgba(0, 212, 255, 0.20), rgba(139, 92, 246, 0.25));
+    border: 1px solid rgba(0, 212, 255, 0.48);
+    box-shadow: 0 0 16px rgba(0, 212, 255, 0.26);
+}
+
 pre, code {
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 0.84rem !important;
@@ -136,6 +114,24 @@ div[data-testid="stDownloadButton"] button {
 div[data-testid="stDownloadButton"] button:hover {
     border-color: #D97757 !important;
     box-shadow: 0 0 18px rgba(217, 119, 87, 0.38) !important;
+}
+
+/* Выбор ИИ слева от поля ввода и кнопки фото */
+div[data-testid="stSelectbox"] > div > div {
+    background-color: #181715 !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(0, 212, 255, 0.32) !important;
+    box-shadow: 0 0 18px rgba(139, 92, 246, 0.16), 0 0 14px rgba(0, 212, 255, 0.10) !important;
+    min-height: 46px !important;
+    display: flex;
+    align-items: center;
+    color: #F5F4EF !important;
+    font-weight: 500;
+}
+
+div[data-testid="stSelectbox"] > div > div:hover {
+    border-color: rgba(217, 119, 87, 0.78) !important;
+    box-shadow: 0 0 22px rgba(217, 119, 87, 0.28), 0 0 24px rgba(139, 92, 246, 0.22) !important;
 }
 
 div[data-testid="stChatInput"] {
@@ -238,14 +234,6 @@ with st.sidebar:
 active_id = st.session_state.active_chat_id
 current_chat = st.session_state.chats[active_id]
 
-mode = st.radio(
-    "Режим",
-    ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series"],
-    index=0,
-    horizontal=True,
-    label_visibility="collapsed",
-)
-
 
 def extract_code_blocks(markdown_text: str) -> list[tuple[str, str, str]]:
     ext_map = {
@@ -302,8 +290,10 @@ def estimate_smart_seconds(selected_mode: str, text: str, files_count: int) -> i
         return min(max(3 + (words // 20) + (files_count * 3), 3), 10)
     elif selected_mode == "🌌 Spation":
         return min(8 + (words // 15) + (files_count * 4), 22)
-    else:
+    elif selected_mode == "👑 Pro Series":
         return min(12 + (words // 12) + (files_count * 5), 32)
+    else:  # Huper (Gemini Neon)
+        return min(16 + (words // 10) + (files_count * 6), 42)
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
@@ -333,8 +323,8 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
                     width: 8px;
                     height: 8px;
                     border-radius: 50%;
-                    background-color: #D97757;
-                    box-shadow: 0 0 10px #D97757;
+                    background-color: #00d4ff;
+                    box-shadow: 0 0 10px #00d4ff;
                     animation: pulseDot 1s infinite;
                 "></span>
                 <span style="font-size: 13.5px; font-weight: 500; color: #E5E4DE;">{label}</span>
@@ -424,7 +414,7 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     return contents
 
 
-def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 18) -> str:
+def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 20) -> str:
     def _run():
         resp = client.models.generate_content(
             model=model_name,
@@ -455,11 +445,13 @@ def generate_reliable(
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
+# Отрисовка истории чата
 for idx, msg in enumerate(current_chat["messages"]):
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
     with st.chat_message(msg["role"], avatar=avatar_img):
         if msg.get("badge"):
-            st.markdown(f'<div class="mode-pill">{msg["badge"]}</div>', unsafe_allow_html=True)
+            pill_cls = "mode-pill mode-pill-huper" if "Huper" in msg["badge"] else "mode-pill"
+            st.markdown(f'<div class="{pill_cls}">{msg["badge"]}</div>', unsafe_allow_html=True)
         if msg.get("files"):
             st.caption("📎 " + ", ".join(msg["files"]))
         if msg["role"] == "assistant":
@@ -467,10 +459,21 @@ for idx, msg in enumerate(current_chat["messages"]):
         else:
             st.markdown(msg["content"])
 
-submission = st.chat_input(
-    "Напиши задачу, попроси игру/код или прикрепи фото/файл...",
-    accept_file="multiple",
-)
+# Панель ввода: СЛЕВА выбор ИИ, СПРАВА кнопка фото/файлов (+) и текст
+col_mode, col_input = st.columns([1.7, 5.3], vertical_alignment="bottom")
+with col_mode:
+    mode = st.selectbox(
+        "ИИ",
+        ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series", "💎 Huper"],
+        index=0,
+        label_visibility="collapsed",
+        key="ai_mode_selector",
+    )
+with col_input:
+    submission = st.chat_input(
+        "Сообщение, код/игра или фото/файл...",
+        accept_file="multiple",
+    )
 
 CODE_GAME_SYSTEM = (
     "Отвечай на русском языке. Если пользователь просит создать игру, скрипт, сайт или программу — "
@@ -573,7 +576,7 @@ if submission:
                 contents,
             )
 
-        else:
+        elif mode == "👑 Pro Series":
             badge = "👑 Pro Series"
             render_rgb_countdown(status_box, "Pro Series", est_sec)
 
@@ -600,8 +603,43 @@ if submission:
                 contents,
             )
 
+        else:  # 💎 Huper (Gemini Neon — максимальный интеллект и глубина анализа)
+            badge = "💎 Huper"
+            render_rgb_countdown(status_box, "Huper • Neon Core", est_sec)
+
+            huper_neon_cfg = types.GenerateContentConfig(
+                system_instruction=(
+                    "Ты Huper — самая умная флагманская нейросеть на базе ядра Gemini Neon. "
+                    "Проводи максимально глубокий, безошибочный анализ, продумывай архитектуру кода, игр, "
+                    "логику и проверяй каждый шаг. " + CODE_GAME_SYSTEM
+                ),
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                thinking_config=types.ThinkingConfig(thinking_budget=8192),
+            )
+            huper_fast_deep_cfg = types.GenerateContentConfig(
+                system_instruction=(
+                    "Ты Huper — самая умная флагманская нейросеть. Дай максимально глубокий, точный и "
+                    "проверенный ответ. " + CODE_GAME_SYSTEM
+                ),
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                thinking_config=types.ThinkingConfig(thinking_budget=4096),
+            )
+            huper_backup_cfg = types.GenerateContentConfig(
+                system_instruction=f"Ты Huper — экспертный ИИ. {CODE_GAME_SYSTEM}",
+            )
+
+            answer_text = generate_reliable(
+                [
+                    (MODEL_PRO, huper_neon_cfg, 26),
+                    (MODEL_FAST, huper_fast_deep_cfg, 22),
+                    (MODEL_LITE, huper_backup_cfg, 16),
+                ],
+                contents,
+            )
+
         status_box.empty()
-        st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
+        pill_cls = "mode-pill mode-pill-huper" if "Huper" in badge else "mode-pill"
+        st.markdown(f'<div class="{pill_cls}">{badge}</div>', unsafe_allow_html=True)
         render_message_content(answer_text, f"{active_id}_{len(current_chat['messages'])}")
 
     current_chat["messages"].append(
