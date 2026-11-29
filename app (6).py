@@ -173,8 +173,7 @@ if not api_key:
     with st.expander("🔑 Настройка ключа (один раз)", expanded=True):
         api_key = st.text_input("Вставь Gemini API Key", type="password")
         st.caption(
-            "Чтобы ключ вообще не приходилось вводить, добавь `GEMINI_API_KEY = "твой_ключ"` в Secrets на сервере Streamlit."
-        )
+      'Чтобы ключ вообще не приходилось вводить, добавь `GEMINI_API_KEY = "твой_ключ"` в Secrets на сервере Streamlit.'
     if not api_key:
         st.stop()
 
