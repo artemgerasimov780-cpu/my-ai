@@ -1,7 +1,9 @@
 import os
 import re
+import json
 import time
-import shutil
+import uuid
+import hashlib
 import concurrent.futures
 import streamlit as st
 import streamlit.components.v1 as components
@@ -12,24 +14,16 @@ st.set_page_config(
     page_title="Kafi",
     page_icon="✦",
     layout="centered",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="expanded",
 )
 
-# Полная очистка любых старых файлов истории на сервере — история нигде не хранится
-for old_path in ("kafi_chats_history.json", ".kafi_sessions", ".kafi_vaults"):
-    if os.path.exists(old_path):
-        try:
-            if os.path.isdir(old_path):
-                shutil.rmtree(old_path)
-            else:
-                os.remove(old_path)
-        except Exception:
-            pass
+SESSIONS_DIR = ".kafi_sessions"
+os.makedirs(SESSIONS_DIR, exist_ok=True)
 
-# Убираем sid из адресной строки, если остался от прошлой версии
-if "sid" in st.query_params:
+# Удаляем старый общий файл истории, чтобы чужие никогда не видели переписки
+if os.path.exists("kafi_chats_history.json"):
     try:
-        del st.query_params["sid"]
+        os.remove("kafi_chats_history.json")
     except Exception:
         pass
 
@@ -46,16 +40,97 @@ html, body, [class*="css"] {
     color: #ECEBE6;
 }
 
-/* Полностью скрываем боковую панель, админку и верхний мусор */
-#MainMenu, footer, header[data-testid="stHeader"],
-section[data-testid="stSidebar"],
-button[data-testid="collapsedControl"],
-div[data-testid="collapsedControl"] {
-    display: none !important;
+#MainMenu, footer, header[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+/* Боковая панель в минималистичном стиле Gemini */
+section[data-testid="stSidebar"] {
+    background-color: #161617 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+    width: 280px !important;
+}
+
+section[data-testid="stSidebar"] > div:first-child {
+    padding-top: 0.9rem !important;
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.18rem;
+    font-weight: 600;
+    color: #E8E7E3;
+    padding: 0.2rem 0.55rem 0.75rem 0.55rem;
+    letter-spacing: -0.01em;
+}
+
+.sidebar-brand-icon {
+    background: linear-gradient(135deg, #00D4FF, #8B5CF6, #FF7A59);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-size: 1.25rem;
+}
+
+.sidebar-section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #8E8E93;
+    padding: 0.65rem 0.65rem 0.3rem 0.65rem;
+    letter-spacing: 0.02em;
+}
+
+/* Плоские кнопки меню и чатов без рамок (как в Gemini) */
+section[data-testid="stSidebar"] button {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 999px !important;
+    color: #D1D1D6 !important;
+    font-size: 0.87rem !important;
+    font-weight: 400 !important;
+    padding: 0.42rem 0.75rem !important;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    transition: background-color 0.14s ease, color 0.14s ease !important;
+    box-shadow: none !important;
+    min-height: 36px !important;
+}
+
+section[data-testid="stSidebar"] button:hover {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+    color: #FFFFFF !important;
+}
+
+/* Активный чат / кнопка — мягкая тёмная пилюля */
+section[data-testid="stSidebar"] button[kind="primary"] {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    color: #FFFFFF !important;
+    font-weight: 600 !important;
+}
+
+section[data-testid="stSidebar"] button[kind="primary"]:hover {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Поле поиска в боковой панели */
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
+    background-color: #1F1F21 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 999px !important;
+    color: #ECEBE6 !important;
+    font-size: 0.84rem !important;
+    padding: 0.38rem 0.85rem !important;
+}
+
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
+    border-color: rgba(0, 212, 255, 0.55) !important;
 }
 
 .block-container {
-    padding-top: 1.2rem !important;
+    padding-top: 1.1rem !important;
     padding-bottom: 7.5rem !important;
     max-width: 820px;
 }
@@ -161,26 +236,70 @@ div[data-testid="stChatInput"] {
 div[data-testid="stChatInput"]:focus-within {
     border-color: rgba(0, 212, 255, 0.75) !important;
 }
-
-/* Кнопка очистки текущего экрана */
-div[data-testid="stBottom"] button[kind="secondary"] {
-    background-color: #181715 !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
-    border-radius: 14px !important;
-    min-height: 44px !important;
-    color: #D8D7D0 !important;
-}
-
-div[data-testid="stBottom"] button[kind="secondary"]:hover {
-    border-color: #D97757 !important;
-    color: #FFFFFF !important;
-}
 </style>"""
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
 AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%2300D4FF'/><stop offset='50%' stop-color='%238B5CF6'/><stop offset='100%' stop-color='%23FF7A59'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%23181715'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
 USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%2323221F'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
+
+
+# Приватная история для каждого пользователя отдельно через уникальный ID в ссылке (?sid=...)
+# Без пароля и админки: каждый видит только свои чаты, чужие их не видят.
+def get_user_session_id() -> str:
+    sid = st.query_params.get("sid", "")
+    if isinstance(sid, list):
+        sid = sid[0] if sid else ""
+    sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(sid))
+    if not sid or len(sid) < 8:
+        sid = uuid.uuid4().hex[:14]
+        st.query_params["sid"] = sid
+    return sid
+
+
+USER_SID = get_user_session_id()
+
+
+def get_session_file(sid: str) -> str:
+    h = hashlib.sha256(f"kafi_private_sid::{sid}".encode("utf-8")).hexdigest()[:20]
+    return os.path.join(SESSIONS_DIR, f"chats_{h}.json")
+
+
+def make_empty_chats() -> dict:
+    first_id = str(uuid.uuid4())[:8]
+    return {
+        first_id: {
+            "title": "Новый чат",
+            "pinned": False,
+            "messages": [],
+        }
+    }
+
+
+def load_user_chats(sid: str) -> dict:
+    path = get_session_file(sid)
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict) and data:
+                    for v in data.values():
+                        v.setdefault("pinned", False)
+                        v.setdefault("messages", [])
+                        v.setdefault("title", "Без названия")
+                    return data
+        except Exception:
+            pass
+    return make_empty_chats()
+
+
+def save_user_chats():
+    try:
+        path = get_session_file(USER_SID)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(st.session_state.chats, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
 
 
 def get_api_key() -> str:
@@ -210,73 +329,43 @@ MODEL_LITE = "gemini-3.5-flash-lite"
 MODEL_FAST = "gemini-3.5-flash"
 MODEL_PRO = "gemini-3.5-pro"
 
-# Только оперативная память текущей вкладки — никаких файлов, никаких списков истории
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+if "chats" not in st.session_state or st.session_state.get("loaded_sid") != USER_SID:
+    st.session_state.chats = load_user_chats(USER_SID)
+    st.session_state.loaded_sid = USER_SID
+    st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
+
 if "pending_upgrade_prompt" not in st.session_state:
     st.session_state.pending_upgrade_prompt = None
+if "active_view" not in st.session_state:
+    st.session_state.active_view = "chat"
 
 
-def detect_task_type(text: str) -> str:
-    low = text.lower()
-    game_words = [
-        "игр", "поглад", "кот", "кликер", "змейк", "шутер", "платформер",
-        "симулятор", "аркад", "тетрис", "гонк", "персик", "3d", "2d",
-    ]
-    code_words = [
-        "код", "скрипт", "python", "html", "css", "js", "javascript", "lua",
-        "roblox", "unity", "c#", "c++", "ошибк", "баг", "сайт", "приложен",
-        "бот", "парсер", "функци", "алгоритм", "sql",
-    ]
-    logic_words = [
-        "реши", "уравнен", "задач", "почему", "объясни", "сравни",
-        "проанализ", "план", "бизнес", "сколько", "как работает", "докажи",
-    ]
-
-    if any(w in low for w in game_words):
-        return "game"
-    if any(w in low for w in code_words):
-        return "code"
-    if any(w in low for w in logic_words):
-        return "logic"
-    return "chat"
+def create_new_chat():
+    new_id = str(uuid.uuid4())[:8]
+    st.session_state.chats[new_id] = {
+        "title": "Новый чат",
+        "pinned": False,
+        "messages": [],
+    }
+    st.session_state.active_chat_id = new_id
+    st.session_state.active_view = "chat"
+    save_user_chats()
 
 
-def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
-    """Максимальный уровень интеллекта и точности кода для всех нейросетей."""
-    core_rules = (
-        "Отвечай на русском языке. Будь максимально умным, точным и честным: "
-        "не выдумывай факты, API или библиотеки. Сначала мысленно проверяй логику, "
-        "математику и синтаксис, затем давай чёткий, структурированный и полезный ответ без воды."
-    )
-    if task_type == "game":
-        return (
-            f"{base_role} {core_rules} "
-            "РЕЖИМ ГЕЙМДЕВ-СТУДИИ: Создай красивую, полностью рабочую, живую браузерную игру "
-            "в ОДНОМ самодостаточном блоке ```html ... ``` (весь HTML, CSS и JS внутри, без битых внешних ссылок). "
-            "ПРАВИЛА КАЧЕСТВА: "
-            "1) Никаких уродливых примитивных 3D-шаров и торчащих палок — используй детализированный 2.5D HTML5 Canvas "
-            "с мягкими градиентами, тенями, плавными анимациями 60 FPS, частицами и отзывчивым управлением (мышь + тач). "
-            "2) Встрой синтезатор звука на Web Audio API (запуск по первому клику, кнопка Вкл/Выкл звука). "
-            "3) Перед выдачей проверь, что в JS нет синтаксических ошибок, незакрытых скобок и undefined-переменных."
-        )
-    elif task_type == "code":
-        return (
-            f"{base_role} {core_rules} "
-            "РЕЖИМ ГЛАВНОГО ПРОГРАММИСТА: Пиши безупречный, современный, полностью рабочий код "
-            "в блоках ```язык ... ```. "
-            "ОБЯЗАТЕЛЬНО: "
-            "1) Указывай все нужные импорты, не оставляй заглушек (`# TODO`, `...`, `pass`). "
-            "2) Проверяй все скобки, типы, имена переменных и граничные случаи — код должен запускаться с первого раза без ошибок. "
-            "3) Если пользователь прислал ошибку или баг — сначала точно назови причину, затем дай готовый исправленный код."
-        )
-    elif task_type == "logic":
-        return (
-            f"{base_role} {core_rules} "
-            "РЕЖИМ ЭКСПЕРТА-АНАЛИТИКА: Разбирай вопрос глубоко и по шагам, перепроверяй все расчёты и факты, "
-            "давай ясный итоговый вывод."
-        )
-    return f"{base_role} {core_rules}"
+def toggle_pin_chat(chat_id: str):
+    if chat_id in st.session_state.chats:
+        st.session_state.chats[chat_id]["pinned"] = not st.session_state.chats[chat_id].get("pinned", False)
+        save_user_chats()
+
+
+def delete_chat(chat_id: str):
+    if chat_id in st.session_state.chats:
+        del st.session_state.chats[chat_id]
+    if not st.session_state.chats:
+        create_new_chat()
+    elif st.session_state.active_chat_id == chat_id:
+        st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
+    save_user_chats()
 
 
 def extract_code_blocks(markdown_text: str) -> list[tuple[str, str, str]]:
@@ -316,6 +405,139 @@ def is_playable_html(lang: str, code_body: str) -> bool:
         or ("<html" in low and "<script" in low)
         or ("<canvas" in low and "<script" in low)
     )
+
+
+# Боковая панель в стиле Gemini (как на скриншоте)
+with st.sidebar:
+    st.markdown(
+        '<div class="sidebar-brand"><span class="sidebar-brand-icon">✦</span> Kafi</div>',
+        unsafe_allow_html=True,
+    )
+
+    if st.button("✏️  Новый чат", use_container_width=True, key="btn_new_chat"):
+        create_new_chat()
+        st.rerun()
+
+    if st.button(
+        "📚  Библиотека",
+        use_container_width=True,
+        type="primary" if st.session_state.active_view == "library" else "secondary",
+        key="btn_library",
+    ):
+        st.session_state.active_view = "library"
+        st.rerun()
+
+    st.markdown('<div class="sidebar-section-label">Чаты</div>', unsafe_allow_html=True)
+    search_query = st.text_input(
+        "Поиск",
+        placeholder="🔍 Поиск по чатам...",
+        label_visibility="collapsed",
+        key="sidebar_search",
+    ).strip().lower()
+
+    all_ids = list(st.session_state.chats.keys())[::-1]
+    pinned_ids = [cid for cid in all_ids if st.session_state.chats[cid].get("pinned", False)]
+    regular_ids = [cid for cid in all_ids if not st.session_state.chats[cid].get("pinned", False)]
+    ordered_ids = pinned_ids + regular_ids
+
+    for cid in ordered_ids:
+        chat_info = st.session_state.chats[cid]
+        title = chat_info.get("title", "Без названия")
+        if search_query and search_query not in title.lower():
+            continue
+
+        is_active = (st.session_state.active_view == "chat") and (cid == st.session_state.active_chat_id)
+        is_pinned = chat_info.get("pinned", False)
+
+        c_open, c_pin, c_del = st.columns([5.0, 0.95, 0.95], gap="small")
+        with c_open:
+            display_title = f"📌 {title}" if is_pinned else title
+            if len(display_title) > 25:
+                display_title = display_title[:24] + "…"
+            if st.button(
+                display_title,
+                key=f"open_{cid}",
+                use_container_width=True,
+                type="primary" if is_active else "secondary",
+            ):
+                st.session_state.active_chat_id = cid
+                st.session_state.active_view = "chat"
+                st.rerun()
+        with c_pin:
+            if st.button("📍" if is_pinned else "📌", key=f"pin_{cid}", help="Закрепить чат"):
+                toggle_pin_chat(cid)
+                st.rerun()
+        with c_del:
+            if st.button("✕", key=f"del_{cid}", help="Удалить чат"):
+                delete_chat(cid)
+                st.rerun()
+
+active_id = st.session_state.active_chat_id
+if active_id not in st.session_state.chats:
+    active_id = list(st.session_state.chats.keys())[-1]
+    st.session_state.active_chat_id = active_id
+current_chat = st.session_state.chats[active_id]
+
+
+def detect_task_type(text: str) -> str:
+    low = text.lower()
+    game_words = [
+        "игр", "поглад", "кот", "кликер", "змейк", "шутер", "платформер",
+        "симулятор", "аркад", "тетрис", "гонк", "персик", "3d", "2d",
+    ]
+    code_words = [
+        "код", "скрипт", "python", "html", "css", "js", "javascript", "lua",
+        "roblox", "unity", "c#", "c++", "ошибк", "баг", "сайт", "приложен",
+        "бот", "парсер", "функци", "алгоритм", "sql",
+    ]
+    logic_words = [
+        "реши", "уравнен", "задач", "почему", "объясни", "сравни",
+        "проанализ", "план", "бизнес", "сколько", "как работает", "докажи",
+    ]
+
+    if any(w in low for w in game_words):
+        return "game"
+    if any(w in low for w in code_words):
+        return "code"
+    if any(w in low for w in logic_words):
+        return "logic"
+    return "chat"
+
+
+def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
+    core_rules = (
+        "Отвечай на русском языке. Будь максимально умным, точным и честным: "
+        "не выдумывай факты, API или библиотеки. Сначала мысленно проверяй логику, "
+        "математику и синтаксис, затем давай чёткий, структурированный и полезный ответ без воды."
+    )
+    if task_type == "game":
+        return (
+            f"{base_role} {core_rules} "
+            "РЕЖИМ ГЕЙМДЕВ-СТУДИИ: Создай красивую, полностью рабочую, живую браузерную игру "
+            "в ОДНОМ самодостаточном блоке ```html ... ``` (весь HTML, CSS и JS внутри, без битых внешних ссылок). "
+            "ПРАВИЛА КАЧЕСТВА: "
+            "1) Никаких уродливых примитивных 3D-шаров и торчащих палок — используй детализированный 2.5D HTML5 Canvas "
+            "с мягкими градиентами, тенями, плавными анимациями 60 FPS, частицами и отзывчивым управлением (мышь + тач). "
+            "2) Встрой синтезатор звука на Web Audio API (запуск по первому клику, кнопка Вкл/Выкл звука). "
+            "3) Перед выдачей проверь, что в JS нет синтаксических ошибок, незакрытых скобок и undefined-переменных."
+        )
+    elif task_type == "code":
+        return (
+            f"{base_role} {core_rules} "
+            "РЕЖИМ ГЛАВНОГО ПРОГРАММИСТА: Пиши безупречный, современный, полностью рабочий код "
+            "в блоках ```язык ... ```. "
+            "ОБЯЗАТЕЛЬНО: "
+            "1) Указывай все нужные импорты, не оставляй заглушек (`# TODO`, `...`, `pass`). "
+            "2) Проверяй все скобки, типы, имена переменных и граничные случаи — код должен запускаться с первого раза без ошибок. "
+            "3) Если пользователь прислал ошибку или баг — сначала точно назови причину, затем дай готовый исправленный код."
+        )
+    elif task_type == "logic":
+        return (
+            f"{base_role} {core_rules} "
+            "РЕЖИМ ЭКСПЕРТА-АНАЛИТИКА: Разбирай вопрос глубоко и по шагам, перепроверяй все расчёты и факты, "
+            "давай ясный итоговый вывод."
+        )
+    return f"{base_role} {core_rules}"
 
 
 def render_message_content(text: str, msg_key: str, is_latest: bool = False):
@@ -511,9 +733,39 @@ def generate_reliable(
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
-# Отрисовка сообщений только текущей вкладки (после F5 экран абсолютно чистый)
-total_msgs = len(st.session_state.messages)
-for idx, msg in enumerate(st.session_state.messages):
+# Режим «Библиотека» — все твои созданные игры и файлы кода в одном месте
+if st.session_state.active_view == "library":
+    st.markdown("### 📚 Библиотека игр и кода")
+    found_any = False
+    for cid, cdata in list(st.session_state.chats.items())[::-1]:
+        for m_idx, msg in enumerate(cdata.get("messages", [])):
+            if msg["role"] != "assistant":
+                continue
+            blocks = extract_code_blocks(msg["content"])
+            for b_idx, (lang, filename, code_body) in enumerate(blocks):
+                found_any = True
+                is_game = is_playable_html(lang, code_body)
+                icon = "🎮" if is_game else "💻"
+                with st.expander(f"{icon} {cdata.get('title', 'Чат')} — {filename}", expanded=False):
+                    st.download_button(
+                        label=f"⬇️ Скачать {filename}",
+                        data=code_body,
+                        file_name=filename,
+                        mime="text/plain",
+                        key=f"lib_dl_{cid}_{m_idx}_{b_idx}",
+                    )
+                    if is_game:
+                        components.html(code_body, height=520, scrolling=False)
+                    else:
+                        st.code(code_body, language=lang or "text")
+    if not found_any:
+        st.caption("Здесь автоматически появятся все игры и файлы кода, которые ты создашь в чатах.")
+    st.stop()
+
+
+# Отрисовка сообщений активного чата
+total_msgs = len(current_chat["messages"])
+for idx, msg in enumerate(current_chat["messages"]):
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
     with st.chat_message(msg["role"], avatar=avatar_img):
         if msg.get("badge"):
@@ -523,13 +775,13 @@ for idx, msg in enumerate(st.session_state.messages):
         if msg.get("files"):
             st.caption("📎 " + ", ".join(msg["files"]))
         if msg["role"] == "assistant":
-            render_message_content(msg["content"], f"msg_{idx}", is_latest=(idx == total_msgs - 1))
+            render_message_content(msg["content"], f"{active_id}_{idx}", is_latest=(idx == total_msgs - 1))
         else:
             st.markdown(msg["content"])
 
-# Закреплённая нижняя панель: выбор ИИ слева + кнопка очистки экрана + поле ввода с фото
+# Закреплённая нижняя панель: выбор ИИ слева + поле ввода с фото справа
 with st._bottom:
-    col_mode, col_clear, col_input = st.columns([1.8, 0.55, 4.95], vertical_alignment="bottom")
+    col_mode, col_input = st.columns([1.8, 5.2], vertical_alignment="bottom")
     with col_mode:
         mode = st.selectbox(
             "ИИ",
@@ -538,11 +790,6 @@ with st._bottom:
             label_visibility="collapsed",
             key="ai_mode_selector",
         )
-    with col_clear:
-        if st.button("↻", help="Очистить экран", use_container_width=True):
-            st.session_state.messages = []
-            st.session_state.pending_upgrade_prompt = None
-            st.rerun()
     with col_input:
         submission = st.chat_input(
             "Сообщение, код, игра или фото/файл...",
@@ -563,6 +810,10 @@ if submission or upgrade_prompt:
 
     file_names = [f.name for f in uploaded_files]
 
+    if len(current_chat["messages"]) == 0:
+        raw_title = user_text.strip() if user_text.strip() else (file_names[0] if file_names else "Без названия")
+        current_chat["title"] = raw_title[:28] + ("…" if len(raw_title) > 28 else "")
+
     with st.chat_message("user", avatar=USER_AVATAR):
         if uploaded_files:
             for f in uploaded_files:
@@ -574,16 +825,17 @@ if submission or upgrade_prompt:
             st.markdown(user_text)
 
     task_type = detect_task_type(user_text)
-    contents = build_conversation_contents(st.session_state.messages, user_text, uploaded_files)
+    contents = build_conversation_contents(current_chat["messages"], user_text, uploaded_files)
     est_sec = estimate_smart_seconds(mode, user_text, len(uploaded_files), task_type)
 
-    st.session_state.messages.append(
+    current_chat["messages"].append(
         {
             "role": "user",
             "content": user_text if user_text else "(Файлы)",
             "files": file_names,
         }
     )
+    save_user_chats()
 
     task_label_ru = {
         "game": "Создаю игру со звуком и анимацией",
@@ -597,7 +849,6 @@ if submission or upgrade_prompt:
     with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
 
-        # 1. TURBOKAFI — быстрый и умный
         if mode == "⚡ TurboKafi":
             badge = "⚡ TurboKafi"
             render_rgb_countdown(status_box, f"TurboKafi • {task_label_ru}", est_sec)
@@ -617,7 +868,6 @@ if submission or upgrade_prompt:
                 contents,
             )
 
-        # 2. KAFI — умный универсал (размышление для кода/игр/логики + стабильный фоллбэк)
         elif mode == "☕ Kafi":
             badge = "☕ Kafi"
             render_rgb_countdown(status_box, f"Kafi • {task_label_ru}", est_sec)
@@ -637,7 +887,6 @@ if submission or upgrade_prompt:
                 contents,
             )
 
-        # 3. SPATION — умный поиск Google + глубокий анализ
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
             render_rgb_countdown(status_box, f"Spation • Поиск Google + {task_label_ru.lower()}", est_sec)
@@ -663,7 +912,6 @@ if submission or upgrade_prompt:
                 contents,
             )
 
-        # 4. PRO SERIES — старший инженер кода и игр
         elif mode == "👑 Pro Series":
             badge = "👑 Pro Series"
             render_rgb_countdown(status_box, f"Pro Series • {task_label_ru}", est_sec)
@@ -690,7 +938,6 @@ if submission or upgrade_prompt:
                 contents,
             )
 
-        # 5. HUPER 4.0 — максимальный интеллект + 2-этапная перепроверка кода и фактов
         else:
             badge = "💎 Huper 4.0"
             render_rgb_countdown(status_box, f"Huper 4.0 • Шаг 1/2: {task_label_ru}...", est_sec)
@@ -758,9 +1005,9 @@ if submission or upgrade_prompt:
             f'<div class="{pill_cls}">{badge} <span class="time-tag">• {elapsed_sec} сек</span></div>',
             unsafe_allow_html=True,
         )
-        render_message_content(answer_text, f"msg_{len(st.session_state.messages)}", is_latest=True)
+        render_message_content(answer_text, f"{active_id}_{len(current_chat['messages'])}", is_latest=True)
 
-    st.session_state.messages.append(
+    current_chat["messages"].append(
         {
             "role": "assistant",
             "content": answer_text,
@@ -768,4 +1015,5 @@ if submission or upgrade_prompt:
             "elapsed": elapsed_sec,
         }
     )
+    save_user_chats()
     st.rerun()
