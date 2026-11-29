@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import time
 import uuid
 import concurrent.futures
@@ -15,19 +16,19 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+HISTORY_FILE = "kafi_chats_history.json"
+
+# Оптимизированный CSS: убраны тяжёлые blur-фильтры, добавлено плавное аппаратное ускорение (60 FPS)
 CUSTOM_CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
 }
 
 .stApp {
-    background:
-        radial-gradient(circle at 15% 0%, rgba(139, 92, 246, 0.14) 0%, transparent 44%),
-        radial-gradient(circle at 85% 0%, rgba(217, 119, 87, 0.17) 0%, transparent 46%),
-        radial-gradient(circle at 50% 100%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
-        #0C0C0B;
+    background: linear-gradient(160deg, #131118 0%, #0C0C0B 50%, #0E1216 100%);
     color: #ECEBE6;
 }
 
@@ -36,8 +37,8 @@ html, body, [class*="css"] {
 }
 
 section[data-testid="stSidebar"] {
-    background: rgba(14, 14, 13, 0.97) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    background-color: #10100F !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .block-container {
@@ -46,26 +47,20 @@ section[data-testid="stSidebar"] {
     max-width: 820px;
 }
 
+/* Лёгкие и плавные карточки сообщений без лагающего backdrop-filter */
 div[data-testid="stChatMessage"] {
-    background: linear-gradient(145deg, rgba(26, 25, 23, 0.92), rgba(17, 17, 15, 0.96));
-    border-radius: 18px;
-    padding: 1rem 1.2rem;
-    margin-bottom: 0.85rem;
+    background-color: #171715;
+    border-radius: 16px;
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 0.8rem;
     border: 1px solid rgba(255, 255, 255, 0.07);
-    backdrop-filter: blur(14px);
-    box-shadow:
-        0 0 0 1px rgba(217, 119, 87, 0.14),
-        0 8px 28px rgba(0, 0, 0, 0.42),
-        0 0 24px rgba(217, 119, 87, 0.06);
-    transition: all 0.25s ease;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    transition: border-color 0.18s ease, transform 0.18s ease;
+    will-change: transform;
 }
 
 div[data-testid="stChatMessage"]:hover {
-    border-color: rgba(217, 119, 87, 0.34);
-    box-shadow:
-        0 0 0 1px rgba(217, 119, 87, 0.28),
-        0 10px 32px rgba(0, 0, 0, 0.48),
-        0 0 28px rgba(139, 92, 246, 0.14);
+    border-color: rgba(0, 212, 255, 0.32);
 }
 
 .mode-pill {
@@ -73,19 +68,18 @@ div[data-testid="stChatMessage"]:hover {
     font-size: 0.72rem;
     font-weight: 600;
     color: #F4B9A6;
-    background: linear-gradient(90deg, rgba(217, 119, 87, 0.18), rgba(139, 92, 246, 0.16));
-    border: 1px solid rgba(217, 119, 87, 0.36);
+    background: rgba(217, 119, 87, 0.15);
+    border: 1px solid rgba(217, 119, 87, 0.35);
     border-radius: 999px;
     padding: 0.14rem 0.65rem;
     margin-bottom: 0.5rem;
-    box-shadow: 0 0 14px rgba(217, 119, 87, 0.18);
 }
 
 .mode-pill-huper {
     color: #A5F3FC;
-    background: linear-gradient(90deg, rgba(0, 212, 255, 0.20), rgba(139, 92, 246, 0.25));
-    border: 1px solid rgba(0, 212, 255, 0.48);
-    box-shadow: 0 0 16px rgba(0, 212, 255, 0.26);
+    background: rgba(0, 212, 255, 0.16);
+    border: 1px solid rgba(0, 212, 255, 0.50);
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.22);
 }
 
 pre, code {
@@ -95,55 +89,51 @@ pre, code {
 
 pre {
     background-color: #111110 !important;
-    border: 1px solid rgba(217, 119, 87, 0.25) !important;
+    border: 1px solid rgba(0, 212, 255, 0.20) !important;
     border-radius: 12px !important;
     padding: 0.9rem !important;
-    box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.5) !important;
 }
 
 div[data-testid="stDownloadButton"] button {
-    background: linear-gradient(90deg, rgba(217, 119, 87, 0.22), rgba(139, 92, 246, 0.22)) !important;
-    border: 1px solid rgba(217, 119, 87, 0.48) !important;
+    background: rgba(0, 212, 255, 0.14) !important;
+    border: 1px solid rgba(0, 212, 255, 0.42) !important;
     color: #F5F4EF !important;
     border-radius: 12px !important;
     font-size: 0.82rem !important;
     font-weight: 600 !important;
-    transition: all 0.2s ease !important;
+    transition: background 0.15s ease, border-color 0.15s ease !important;
 }
 
 div[data-testid="stDownloadButton"] button:hover {
-    border-color: #D97757 !important;
-    box-shadow: 0 0 18px rgba(217, 119, 87, 0.38) !important;
+    background: rgba(0, 212, 255, 0.24) !important;
+    border-color: #00D4FF !important;
 }
 
-/* Выбор ИИ слева от поля ввода и кнопки фото */
 div[data-testid="stSelectbox"] > div > div {
     background-color: #181715 !important;
     border-radius: 14px !important;
-    border: 1px solid rgba(0, 212, 255, 0.32) !important;
-    box-shadow: 0 0 18px rgba(139, 92, 246, 0.16), 0 0 14px rgba(0, 212, 255, 0.10) !important;
+    border: 1px solid rgba(0, 212, 255, 0.35) !important;
     min-height: 46px !important;
     display: flex;
     align-items: center;
     color: #F5F4EF !important;
     font-weight: 500;
+    transition: border-color 0.15s ease !important;
 }
 
 div[data-testid="stSelectbox"] > div > div:hover {
-    border-color: rgba(217, 119, 87, 0.78) !important;
-    box-shadow: 0 0 22px rgba(217, 119, 87, 0.28), 0 0 24px rgba(139, 92, 246, 0.22) !important;
+    border-color: #00D4FF !important;
 }
 
 div[data-testid="stChatInput"] {
     background-color: #181715 !important;
     border-radius: 16px !important;
-    border: 1px solid rgba(217, 119, 87, 0.28) !important;
-    box-shadow: 0 0 24px rgba(217, 119, 87, 0.14), 0 0 38px rgba(139, 92, 246, 0.10) !important;
+    border: 1px solid rgba(217, 119, 87, 0.30) !important;
+    transition: border-color 0.15s ease !important;
 }
 
 div[data-testid="stChatInput"]:focus-within {
-    border-color: rgba(217, 119, 87, 0.75) !important;
-    box-shadow: 0 0 30px rgba(217, 119, 87, 0.32), 0 0 46px rgba(139, 92, 246, 0.22) !important;
+    border-color: rgba(0, 212, 255, 0.75) !important;
 }
 
 section[data-testid="stSidebar"] button {
@@ -154,8 +144,34 @@ section[data-testid="stSidebar"] button {
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23FF7A59'/><stop offset='50%' stop-color='%23D97757'/><stop offset='100%' stop-color='%238B5CF6'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%23181715'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
+AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%2300D4FF'/><stop offset='50%' stop-color='%238B5CF6'/><stop offset='100%' stop-color='%23FF7A59'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%23181715'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
 USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%2323221F'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
+
+
+def load_chats_from_disk() -> dict:
+    if os.path.exists(HISTORY_FILE):
+        try:
+            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict) and data:
+                    return data
+        except Exception:
+            pass
+    first_id = str(uuid.uuid4())[:8]
+    return {
+        first_id: {
+            "title": "Новый чат",
+            "messages": [],
+        }
+    }
+
+
+def save_chats_to_disk(chats_data: dict):
+    try:
+        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+            json.dump(chats_data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
 
 
 def get_api_key() -> str:
@@ -168,6 +184,11 @@ def get_api_key() -> str:
     return os.getenv("GEMINI_API_KEY", "")
 
 
+@st.cache_resource
+def get_genai_client(key: str):
+    return genai.Client(api_key=key)
+
+
 api_key = get_api_key()
 
 if not api_key:
@@ -175,21 +196,16 @@ if not api_key:
     if not api_key:
         st.stop()
 
-client = genai.Client(api_key=api_key)
+client = get_genai_client(api_key)
 
+# Актуальные модели Google API (4.0 пока не вышла в публичном API, поэтому Huper работает на максимальном 3.5-pro + 2-этапная проверка)
 MODEL_LITE = "gemini-3.5-flash-lite"
 MODEL_FAST = "gemini-3.5-flash"
 MODEL_PRO = "gemini-3.5-pro"
 
 if "chats" not in st.session_state:
-    first_id = str(uuid.uuid4())[:8]
-    st.session_state.chats = {
-        first_id: {
-            "title": "Новый чат",
-            "messages": [],
-        }
-    }
-    st.session_state.active_chat_id = first_id
+    st.session_state.chats = load_chats_from_disk()
+    st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
 
 
 def create_new_chat():
@@ -199,6 +215,7 @@ def create_new_chat():
         "messages": [],
     }
     st.session_state.active_chat_id = new_id
+    save_chats_to_disk(st.session_state.chats)
 
 
 def delete_chat(chat_id: str):
@@ -208,6 +225,7 @@ def delete_chat(chat_id: str):
         create_new_chat()
     elif st.session_state.active_chat_id == chat_id:
         st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
+    save_chats_to_disk(st.session_state.chats)
 
 
 with st.sidebar:
@@ -216,6 +234,7 @@ with st.sidebar:
         st.rerun()
 
     st.markdown("---")
+    st.caption("История чатов и игр")
     chat_ids = list(st.session_state.chats.keys())[::-1]
     for cid in chat_ids:
         chat_info = st.session_state.chats[cid]
@@ -263,7 +282,18 @@ def extract_code_blocks(markdown_text: str) -> list[tuple[str, str, str]]:
     return results
 
 
-def render_message_content(text: str, msg_key: str):
+def is_playable_html(lang: str, code_body: str) -> bool:
+    low = code_body.lower()
+    return (
+        lang == "html"
+        or "<!doctype html" in low
+        or ("<html" in low and "<script" in low)
+        or ("<canvas" in low and "<script" in low)
+    )
+
+
+def render_message_content(text: str, msg_key: str, is_latest: bool = False):
+    """Отрисовывает текст, кнопки скачивания и игру (старые игры свёрнуты, чтобы чат не лагал)."""
     st.markdown(text)
     code_blocks = extract_code_blocks(text)
     if code_blocks:
@@ -277,9 +307,10 @@ def render_message_content(text: str, msg_key: str):
                     mime="text/plain",
                     key=f"dl_{msg_key}_{i}",
                 )
-            if lang == "html" and ("<canvas" in code_body.lower() or "<script" in code_body.lower()):
-                with st.expander(f"🎮 Запустить игру ({filename})", expanded=False):
-                    components.html(code_body, height=460, scrolling=False)
+        for i, (lang, filename, code_body) in enumerate(code_blocks):
+            if is_playable_html(lang, code_body):
+                with st.expander(f"🎮 Играть прямо в чате ({filename})", expanded=is_latest):
+                    components.html(code_body, height=480, scrolling=False)
 
 
 def estimate_smart_seconds(selected_mode: str, text: str, files_count: int) -> int:
@@ -292,8 +323,8 @@ def estimate_smart_seconds(selected_mode: str, text: str, files_count: int) -> i
         return min(8 + (words // 15) + (files_count * 4), 22)
     elif selected_mode == "👑 Pro Series":
         return min(12 + (words // 12) + (files_count * 5), 32)
-    else:  # Huper (Gemini Neon)
-        return min(16 + (words // 10) + (files_count * 6), 42)
+    else:
+        return min(25 + (words // 8) + (files_count * 6), 55)
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
@@ -303,9 +334,8 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
         border-radius: 14px;
         padding: 2px;
         background: linear-gradient(90deg, #ff007f, #ff8c00, #ffe600, #00ff88, #00d4ff, #7a00ff, #ff007f);
-        background-size: 300% 300%;
-        animation: rgbFlow 2.6s linear infinite;
-        box-shadow: 0 0 20px rgba(217, 119, 87, 0.30), 0 0 32px rgba(139, 92, 246, 0.22);
+        background-size: 250% 250%;
+        animation: rgbFlow 3s linear infinite;
         box-sizing: border-box;
     ">
         <div style="
@@ -324,7 +354,6 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
                     height: 8px;
                     border-radius: 50%;
                     background-color: #00d4ff;
-                    box-shadow: 0 0 10px #00d4ff;
                     animation: pulseDot 1s infinite;
                 "></span>
                 <span style="font-size: 13.5px; font-weight: 500; color: #E5E4DE;">{label}</span>
@@ -332,12 +361,12 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
             <div style="
                 font-size: 13px;
                 font-weight: 700;
-                color: #F3B39E;
-                background: rgba(217, 119, 87, 0.14);
-                border: 1px solid rgba(217, 119, 87, 0.35);
+                color: #A5F3FC;
+                background: rgba(0, 212, 255, 0.14);
+                border: 1px solid rgba(0, 212, 255, 0.38);
                 border-radius: 999px;
                 padding: 2px 11px;
-                min-width: 82px;
+                min-width: 88px;
                 text-align: center;
                 font-variant-numeric: tabular-nums;
             " id="timer-badge">{estimated_seconds} сек</div>
@@ -350,9 +379,9 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
             100% {{ background-position: 0% 50%; }}
         }}
         @keyframes pulseDot {{
-            0% {{ opacity: 1; transform: scale(1); }}
-            50% {{ opacity: 0.35; transform: scale(0.8); }}
-            100% {{ opacity: 1; transform: scale(1); }}
+            0% {{ opacity: 1; }}
+            50% {{ opacity: 0.35; }}
+            100% {{ opacity: 1; }}
         }}
     </style>
     <script>
@@ -365,10 +394,10 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
                 badge.textContent = left + " сек";
             }} else if (!extended) {{
                 extended = true;
-                left = 4;
-                badge.textContent = "+4 сек";
+                left = 8;
+                badge.textContent = "+8 сек";
             }} else {{
-                badge.textContent = "...";
+                badge.textContent = "Проверяю...";
                 clearInterval(interval);
             }}
         }}, 1000);
@@ -414,7 +443,7 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     return contents
 
 
-def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 20) -> str:
+def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 24) -> str:
     def _run():
         resp = client.models.generate_content(
             model=model_name,
@@ -445,7 +474,8 @@ def generate_reliable(
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
-# Отрисовка истории чата
+# Отрисовка истории чата (последняя игра открыта, старые свёрнуты для плавности)
+total_msgs = len(current_chat["messages"])
 for idx, msg in enumerate(current_chat["messages"]):
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
     with st.chat_message(msg["role"], avatar=avatar_img):
@@ -455,30 +485,31 @@ for idx, msg in enumerate(current_chat["messages"]):
         if msg.get("files"):
             st.caption("📎 " + ", ".join(msg["files"]))
         if msg["role"] == "assistant":
-            render_message_content(msg["content"], f"{active_id}_{idx}")
+            render_message_content(msg["content"], f"{active_id}_{idx}", is_latest=(idx == total_msgs - 1))
         else:
             st.markdown(msg["content"])
 
 # Панель ввода: СЛЕВА выбор ИИ, СПРАВА кнопка фото/файлов (+) и текст
-col_mode, col_input = st.columns([1.7, 5.3], vertical_alignment="bottom")
+col_mode, col_input = st.columns([1.8, 5.2], vertical_alignment="bottom")
 with col_mode:
     mode = st.selectbox(
         "ИИ",
-        ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series", "💎 Huper"],
+        ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series", "💎 Huper 4.0"],
         index=0,
         label_visibility="collapsed",
         key="ai_mode_selector",
     )
 with col_input:
     submission = st.chat_input(
-        "Сообщение, код/игра или фото/файл...",
+        "Сообщение, попроси игру/код или прикрепи фото/файл...",
         accept_file="multiple",
     )
 
 CODE_GAME_SYSTEM = (
-    "Отвечай на русском языке. Если пользователь просит создать игру, скрипт, сайт или программу — "
-    "пиши полный, рабочий, готовый к запуску код без заглушек в блоках ```язык ... ```. "
-    "Для браузерных игр делай единый самодостаточный ```html блок со встроенным CSS и JS, чтобы игру можно было сразу запустить."
+    "Отвечай на русском языке. Если пользователь просит создать игру — ОБЯЗАТЕЛЬНО делай полноценную, "
+    "красивую, рабочую браузерную игру в ОДНОМ самодостаточном блоке ```html ... ``` (со встроенными CSS и JS, "
+    "управлением с клавиатуры и/или мыши/тача, счётом и кнопкой рестарта), чтобы пользователь мог сразу играть "
+    "прямо внутри чата! Для других программ и скриптов пиши полный рабочий код в блоках ```язык ... ```."
 )
 
 if submission:
@@ -510,6 +541,7 @@ if submission:
             "files": file_names,
         }
     )
+    save_chats_to_disk(st.session_state.chats)
 
     with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
@@ -596,51 +628,85 @@ if submission:
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_PRO, pro_main_cfg, 18),
+                    (MODEL_PRO, pro_main_cfg, 20),
                     (MODEL_FAST, pro_fast_deep_cfg, 20),
                     (MODEL_LITE, pro_lite_backup_cfg, 15),
                 ],
                 contents,
             )
 
-        else:  # 💎 Huper (Gemini Neon — максимальный интеллект и глубина анализа)
-            badge = "💎 Huper"
-            render_rgb_countdown(status_box, "Huper • Neon Core", est_sec)
+        else:  # 💎 Huper 4.0 — глубокий анализ + поиск + 2-этапная перепроверка
+            badge = "💎 Huper 4.0"
+            render_rgb_countdown(status_box, "Huper 4.0 • Шаг 1/2: Поиск и анализ...", est_sec)
 
-            huper_neon_cfg = types.GenerateContentConfig(
+            huper_draft_cfg = types.GenerateContentConfig(
                 system_instruction=(
-                    "Ты Huper — самая умная флагманская нейросеть на базе ядра Gemini Neon. "
-                    "Проводи максимально глубокий, безошибочный анализ, продумывай архитектуру кода, игр, "
-                    "логику и проверяй каждый шаг. " + CODE_GAME_SYSTEM
+                    "Ты Huper 4.0 — самая умная флагманская нейросеть. "
+                    "Думай максимально глубоко, ищи актуальную информацию через Google, проверяй факты и логику. "
+                    + CODE_GAME_SYSTEM
                 ),
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=8192),
+                thinking_config=types.ThinkingConfig(thinking_budget=10240),
             )
             huper_fast_deep_cfg = types.GenerateContentConfig(
                 system_instruction=(
-                    "Ты Huper — самая умная флагманская нейросеть. Дай максимально глубокий, точный и "
-                    "проверенный ответ. " + CODE_GAME_SYSTEM
+                    "Ты Huper 4.0 — самая умная флагманская нейросеть. Думай глубоко и используй поиск Google. "
+                    + CODE_GAME_SYSTEM
                 ),
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 thinking_config=types.ThinkingConfig(thinking_budget=4096),
             )
             huper_backup_cfg = types.GenerateContentConfig(
-                system_instruction=f"Ты Huper — экспертный ИИ. {CODE_GAME_SYSTEM}",
+                system_instruction=f"Ты Huper 4.0 — экспертный ИИ. {CODE_GAME_SYSTEM}",
             )
 
-            answer_text = generate_reliable(
+            draft_text = generate_reliable(
                 [
-                    (MODEL_PRO, huper_neon_cfg, 26),
-                    (MODEL_FAST, huper_fast_deep_cfg, 22),
-                    (MODEL_LITE, huper_backup_cfg, 16),
+                    (MODEL_PRO, huper_draft_cfg, 38),
+                    (MODEL_FAST, huper_fast_deep_cfg, 26),
+                    (MODEL_LITE, huper_backup_cfg, 18),
                 ],
                 contents,
             )
 
+            if not draft_text.startswith("Сервер временно перегружен"):
+                render_rgb_countdown(status_box, "Huper 4.0 • Шаг 2/2: Перепроверяю ответ...", 12)
+                verify_contents = [
+                    types.Content(
+                        role="user",
+                        parts=[
+                            types.Part.from_text(
+                                text=(
+                                    f"Исходный запрос пользователя:\n{user_text}\n\n"
+                                    f"Черновой ответ:\n{draft_text}\n\n"
+                                    "Тщательно перепроверь черновой ответ: найди и исправь любые фактические ошибки, "
+                                    "баги в коде/игре, неточности. Если это игра — убедись, что она полностью рабочая "
+                                    "в одном ```html``` блоке. Выдай ТОЛЬКО финальный идеальный ответ на русском языке, "
+                                    "без упоминания про черновик."
+                                )
+                            )
+                        ],
+                    )
+                ]
+                verify_cfg = types.GenerateContentConfig(
+                    system_instruction="Ты строгий ревизор и главный инженер Huper 4.0. Проверь всё до мелочей и выдай финальный идеальный ответ.",
+                    thinking_config=types.ThinkingConfig(thinking_budget=4096),
+                )
+                verified_text = generate_reliable(
+                    [
+                        (MODEL_FAST, verify_cfg, 24),
+                        (MODEL_LITE, huper_backup_cfg, 16),
+                    ],
+                    verify_contents,
+                )
+                answer_text = verified_text if not verified_text.startswith("Сервер временно перегружен") else draft_text
+            else:
+                answer_text = draft_text
+
         status_box.empty()
         pill_cls = "mode-pill mode-pill-huper" if "Huper" in badge else "mode-pill"
         st.markdown(f'<div class="{pill_cls}">{badge}</div>', unsafe_allow_html=True)
-        render_message_content(answer_text, f"{active_id}_{len(current_chat['messages'])}")
+        render_message_content(answer_text, f"{active_id}_{len(current_chat['messages'])}", is_latest=True)
 
     current_chat["messages"].append(
         {
@@ -649,4 +715,5 @@ if submission:
             "badge": badge,
         }
     )
+    save_chats_to_disk(st.session_state.chats)
     st.rerun()
