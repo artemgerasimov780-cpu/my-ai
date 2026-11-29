@@ -22,7 +22,6 @@ html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Глубокий фон с многослойным неоновым свечением */
 .stApp {
     background:
         radial-gradient(circle at 15% 0%, rgba(139, 92, 246, 0.14) 0%, transparent 44%),
@@ -36,7 +35,6 @@ html, body, [class*="css"] {
     background: transparent !important;
 }
 
-/* Боковая панель с историей чатов */
 section[data-testid="stSidebar"] {
     background: rgba(14, 14, 13, 0.97) !important;
     border-right: 1px solid rgba(255, 255, 255, 0.07);
@@ -48,7 +46,6 @@ section[data-testid="stSidebar"] {
     max-width: 780px;
 }
 
-/* Переключатель режимов с RGB-свечением */
 div[data-testid="stRadio"] > div {
     display: flex;
     flex-direction: row;
@@ -78,7 +75,6 @@ div[data-testid="stRadio"] label:hover {
     transform: translateY(-1px);
 }
 
-/* Стеклянные карточки сообщений со свечением */
 div[data-testid="stChatMessage"] {
     background: linear-gradient(145deg, rgba(26, 25, 23, 0.92), rgba(17, 17, 15, 0.96));
     border-radius: 18px;
@@ -101,7 +97,6 @@ div[data-testid="stChatMessage"]:hover {
         0 0 28px rgba(139, 92, 246, 0.14);
 }
 
-/* Плашка режима */
 .mode-pill {
     display: inline-block;
     font-size: 0.72rem;
@@ -115,7 +110,6 @@ div[data-testid="stChatMessage"]:hover {
     box-shadow: 0 0 14px rgba(217, 119, 87, 0.18);
 }
 
-/* Блоки кода */
 pre, code {
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 0.84rem !important;
@@ -129,7 +123,6 @@ pre {
     box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.5) !important;
 }
 
-/* Кнопки скачивания кода/игр */
 div[data-testid="stDownloadButton"] button {
     background: linear-gradient(90deg, rgba(217, 119, 87, 0.22), rgba(139, 92, 246, 0.22)) !important;
     border: 1px solid rgba(217, 119, 87, 0.48) !important;
@@ -145,7 +138,6 @@ div[data-testid="stDownloadButton"] button:hover {
     box-shadow: 0 0 18px rgba(217, 119, 87, 0.38) !important;
 }
 
-/* Поле ввода со свечением */
 div[data-testid="stChatInput"] {
     background-color: #181715 !important;
     border-radius: 16px !important;
@@ -166,7 +158,6 @@ section[data-testid="stSidebar"] button {
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-# Светящаяся аватарка ИИ и пользователя
 AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23FF7A59'/><stop offset='50%' stop-color='%23D97757'/><stop offset='100%' stop-color='%238B5CF6'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%23181715'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
 USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%2323221F'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
 
@@ -257,7 +248,6 @@ mode = st.radio(
 
 
 def extract_code_blocks(markdown_text: str) -> list[tuple[str, str, str]]:
-    """Находит все блоки кода в ответе и подбирает имя файла для скачивания."""
     ext_map = {
         "python": "py",
         "py": "py",
@@ -286,7 +276,6 @@ def extract_code_blocks(markdown_text: str) -> list[tuple[str, str, str]]:
 
 
 def render_message_content(text: str, msg_key: str):
-    """Показывает ответ, кнопки скачивания кода и встроенный запуск HTML-игр."""
     st.markdown(text)
     code_blocks = extract_code_blocks(text)
     if code_blocks:
@@ -595,4 +584,31 @@ if submission:
             )
             pro_fast_deep_cfg = types.GenerateContentConfig(
                 system_instruction=f"Ты Pro Series — экспертный разработчик игр и кода. {CODE_GAME_SYSTEM}",
-                tools=[types.Tool(google_search=types.Google
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                thinking_config=types.ThinkingConfig(thinking_budget=3072),
+            )
+            pro_lite_backup_cfg = types.GenerateContentConfig(
+                system_instruction=f"Ты Pro Series — экспертный разработчик игр и кода. {CODE_GAME_SYSTEM}",
+            )
+
+            answer_text = generate_reliable(
+                [
+                    (MODEL_PRO, pro_main_cfg, 18),
+                    (MODEL_FAST, pro_fast_deep_cfg, 20),
+                    (MODEL_LITE, pro_lite_backup_cfg, 15),
+                ],
+                contents,
+            )
+
+        status_box.empty()
+        st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
+        render_message_content(answer_text, f"{active_id}_{len(current_chat['messages'])}")
+
+    current_chat["messages"].append(
+        {
+            "role": "assistant",
+            "content": answer_text,
+            "badge": badge,
+        }
+    )
+    st.rerun()
