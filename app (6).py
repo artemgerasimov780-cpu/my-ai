@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import uuid
 import concurrent.futures
@@ -15,18 +16,19 @@ st.set_page_config(
 )
 
 CUSTOM_CSS = """<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
 html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-/* Глубокий фон с двойным мягким свечением */
+/* Глубокий фон с многослойным неоновым свечением */
 .stApp {
     background:
-        radial-gradient(circle at 20% 0%, rgba(139, 92, 246, 0.10) 0%, transparent 42%),
-        radial-gradient(circle at 80% 0%, rgba(217, 119, 87, 0.14) 0%, transparent 45%),
-        #0F0F0E;
+        radial-gradient(circle at 15% 0%, rgba(139, 92, 246, 0.14) 0%, transparent 44%),
+        radial-gradient(circle at 85% 0%, rgba(217, 119, 87, 0.17) 0%, transparent 46%),
+        radial-gradient(circle at 50% 100%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
+        #0C0C0B;
     color: #ECEBE6;
 }
 
@@ -34,31 +36,31 @@ html, body, [class*="css"] {
     background: transparent !important;
 }
 
-/* Боковая панель */
+/* Боковая панель с историей чатов */
 section[data-testid="stSidebar"] {
-    background: rgba(16, 16, 15, 0.96) !important;
-    border-right: 1px solid rgba(255, 255, 255, 0.06);
+    background: rgba(14, 14, 13, 0.97) !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 .block-container {
     padding-top: 1.1rem !important;
-    padding-bottom: 6rem !important;
-    max-width: 760px;
+    padding-bottom: 6.2rem !important;
+    max-width: 780px;
 }
 
-/* Переключатель режимов со свечением */
+/* Переключатель режимов с RGB-свечением */
 div[data-testid="stRadio"] > div {
     display: flex;
     flex-direction: row;
     justify-content: center;
     gap: 0.45rem;
     flex-wrap: wrap;
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.75rem;
 }
 
 div[data-testid="stRadio"] label {
-    background: rgba(26, 25, 23, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(24, 24, 22, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 999px;
     padding: 0.38rem 0.95rem;
     color: #D8D7D0;
@@ -70,33 +72,33 @@ div[data-testid="stRadio"] label {
 }
 
 div[data-testid="stRadio"] label:hover {
-    border-color: rgba(217, 119, 87, 0.75);
-    box-shadow: 0 0 18px rgba(217, 119, 87, 0.35), 0 0 28px rgba(139, 92, 246, 0.18);
+    border-color: rgba(217, 119, 87, 0.88);
+    box-shadow: 0 0 18px rgba(217, 119, 87, 0.40), 0 0 30px rgba(139, 92, 246, 0.24);
     color: #FFFFFF;
     transform: translateY(-1px);
 }
 
-/* Карточки сообщений со стеклянным эффектом и мягким свечением */
+/* Стеклянные карточки сообщений со свечением */
 div[data-testid="stChatMessage"] {
-    background: linear-gradient(145deg, rgba(28, 27, 25, 0.92), rgba(20, 20, 18, 0.95));
+    background: linear-gradient(145deg, rgba(26, 25, 23, 0.92), rgba(17, 17, 15, 0.96));
     border-radius: 18px;
-    padding: 0.95rem 1.15rem;
+    padding: 1rem 1.2rem;
     margin-bottom: 0.85rem;
     border: 1px solid rgba(255, 255, 255, 0.07);
-    backdrop-filter: blur(12px);
+    backdrop-filter: blur(14px);
     box-shadow:
         0 0 0 1px rgba(217, 119, 87, 0.14),
-        0 8px 28px rgba(0, 0, 0, 0.4),
-        0 0 22px rgba(217, 119, 87, 0.06);
-    transition: box-shadow 0.25s ease, border-color 0.25s ease;
+        0 8px 28px rgba(0, 0, 0, 0.42),
+        0 0 24px rgba(217, 119, 87, 0.06);
+    transition: all 0.25s ease;
 }
 
 div[data-testid="stChatMessage"]:hover {
-    border-color: rgba(217, 119, 87, 0.32);
+    border-color: rgba(217, 119, 87, 0.34);
     box-shadow:
-        0 0 0 1px rgba(217, 119, 87, 0.26),
-        0 10px 30px rgba(0, 0, 0, 0.45),
-        0 0 26px rgba(139, 92, 246, 0.10);
+        0 0 0 1px rgba(217, 119, 87, 0.28),
+        0 10px 32px rgba(0, 0, 0, 0.48),
+        0 0 28px rgba(139, 92, 246, 0.14);
 }
 
 /* Плашка режима */
@@ -104,27 +106,56 @@ div[data-testid="stChatMessage"]:hover {
     display: inline-block;
     font-size: 0.72rem;
     font-weight: 600;
-    color: #F2B5A0;
-    background: linear-gradient(90deg, rgba(217, 119, 87, 0.16), rgba(139, 92, 246, 0.14));
-    border: 1px solid rgba(217, 119, 87, 0.32);
+    color: #F4B9A6;
+    background: linear-gradient(90deg, rgba(217, 119, 87, 0.18), rgba(139, 92, 246, 0.16));
+    border: 1px solid rgba(217, 119, 87, 0.36);
     border-radius: 999px;
     padding: 0.14rem 0.65rem;
-    margin-bottom: 0.45rem;
-    box-shadow: 0 0 12px rgba(217, 119, 87, 0.15);
+    margin-bottom: 0.5rem;
+    box-shadow: 0 0 14px rgba(217, 119, 87, 0.18);
 }
 
-/* Поле ввода со свечением при фокусе */
-div[data-testid="stChatInput"] {
-    background-color: #191816 !important;
-    border-radius: 16px !important;
+/* Блоки кода */
+pre, code {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.84rem !important;
+}
+
+pre {
+    background-color: #111110 !important;
     border: 1px solid rgba(217, 119, 87, 0.25) !important;
-    box-shadow: 0 0 24px rgba(217, 119, 87, 0.12), 0 0 36px rgba(139, 92, 246, 0.08) !important;
-    transition: all 0.25s ease !important;
+    border-radius: 12px !important;
+    padding: 0.9rem !important;
+    box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Кнопки скачивания кода/игр */
+div[data-testid="stDownloadButton"] button {
+    background: linear-gradient(90deg, rgba(217, 119, 87, 0.22), rgba(139, 92, 246, 0.22)) !important;
+    border: 1px solid rgba(217, 119, 87, 0.48) !important;
+    color: #F5F4EF !important;
+    border-radius: 12px !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    transition: all 0.2s ease !important;
+}
+
+div[data-testid="stDownloadButton"] button:hover {
+    border-color: #D97757 !important;
+    box-shadow: 0 0 18px rgba(217, 119, 87, 0.38) !important;
+}
+
+/* Поле ввода со свечением */
+div[data-testid="stChatInput"] {
+    background-color: #181715 !important;
+    border-radius: 16px !important;
+    border: 1px solid rgba(217, 119, 87, 0.28) !important;
+    box-shadow: 0 0 24px rgba(217, 119, 87, 0.14), 0 0 38px rgba(139, 92, 246, 0.10) !important;
 }
 
 div[data-testid="stChatInput"]:focus-within {
-    border-color: rgba(217, 119, 87, 0.65) !important;
-    box-shadow: 0 0 28px rgba(217, 119, 87, 0.28), 0 0 42px rgba(139, 92, 246, 0.18) !important;
+    border-color: rgba(217, 119, 87, 0.75) !important;
+    box-shadow: 0 0 30px rgba(217, 119, 87, 0.32), 0 0 46px rgba(139, 92, 246, 0.22) !important;
 }
 
 section[data-testid="stSidebar"] button {
@@ -135,7 +166,7 @@ section[data-testid="stSidebar"] button {
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
-# Светящаяся минималистичная аватарка ИИ
+# Светящаяся аватарка ИИ и пользователя
 AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23FF7A59'/><stop offset='50%' stop-color='%23D97757'/><stop offset='100%' stop-color='%238B5CF6'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%23181715'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
 USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%2323221F'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
 
@@ -225,6 +256,55 @@ mode = st.radio(
 )
 
 
+def extract_code_blocks(markdown_text: str) -> list[tuple[str, str, str]]:
+    """Находит все блоки кода в ответе и подбирает имя файла для скачивания."""
+    ext_map = {
+        "python": "py",
+        "py": "py",
+        "html": "html",
+        "javascript": "js",
+        "js": "js",
+        "css": "css",
+        "csharp": "cs",
+        "cs": "cs",
+        "c#": "cs",
+        "lua": "lua",
+        "cpp": "cpp",
+        "c++": "cpp",
+        "json": "json",
+        "bash": "sh",
+        "sh": "sh",
+    }
+    matches = re.findall(r"```([a-zA-Z0-9_+#-]*)\n([\s\S]*?)```", markdown_text)
+    results = []
+    for idx, (lang, code_body) in enumerate(matches, start=1):
+        clean_lang = lang.strip().lower()
+        ext = ext_map.get(clean_lang, "txt")
+        filename = f"kafi_code_{idx}.{ext}"
+        results.append((clean_lang, filename, code_body.strip()))
+    return results
+
+
+def render_message_content(text: str, msg_key: str):
+    """Показывает ответ, кнопки скачивания кода и встроенный запуск HTML-игр."""
+    st.markdown(text)
+    code_blocks = extract_code_blocks(text)
+    if code_blocks:
+        cols = st.columns(min(len(code_blocks), 3))
+        for i, (lang, filename, code_body) in enumerate(code_blocks):
+            with cols[i % 3]:
+                st.download_button(
+                    label=f"⬇️ Скачать {filename}",
+                    data=code_body,
+                    file_name=filename,
+                    mime="text/plain",
+                    key=f"dl_{msg_key}_{i}",
+                )
+            if lang == "html" and ("<canvas" in code_body.lower() or "<script" in code_body.lower()):
+                with st.expander(f"🎮 Запустить игру ({filename})", expanded=False):
+                    components.html(code_body, height=460, scrolling=False)
+
+
 def estimate_smart_seconds(selected_mode: str, text: str, files_count: int) -> int:
     words = len(text.split())
     if selected_mode == "⚡ TurboKafi":
@@ -238,7 +318,6 @@ def estimate_smart_seconds(selected_mode: str, text: str, files_count: int) -> i
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
-    """Карточка ожидания с переливающейся RGB-обводкой, неоновым свечением и таймером."""
     html_code = f"""
     <div style="
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -340,22 +419,23 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     if current_text.strip():
         current_parts.append(types.Part.from_text(text=current_text))
     else:
-        current_parts.append(types.Part.from_text(text="Разбери прикреплённые файлы."))
+        current_parts.append(types.Part.from_text(text="Разбери прикреплённые файлы и помоги по задаче."))
 
     for f in uploaded_files:
         file_bytes = f.getvalue()
         mime_type = f.type or "application/octet-stream"
-        if mime_type == "application/octet-stream" and f.name.endswith(
-            (".py", ".txt", ".md", ".json", ".csv", ".js", ".html", ".css")
+        if mime_type == "application/octet-stream" or f.name.lower().endswith(
+            (".py", ".txt", ".md", ".json", ".csv", ".js", ".html", ".css", ".cs", ".lua", ".cpp", ".c", ".h", ".xml", ".yaml", ".yml")
         ):
-            mime_type = "text/plain"
+            if not mime_type.startswith(("image/", "application/pdf", "audio/", "video/")):
+                mime_type = "text/plain"
         current_parts.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
 
     contents.append(types.Content(role="user", parts=current_parts))
     return contents
 
 
-def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 16) -> str:
+def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 18) -> str:
     def _run():
         resp = client.models.generate_content(
             model=model_name,
@@ -386,19 +466,27 @@ def generate_reliable(
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
-for msg in current_chat["messages"]:
+for idx, msg in enumerate(current_chat["messages"]):
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
     with st.chat_message(msg["role"], avatar=avatar_img):
         if msg.get("badge"):
             st.markdown(f'<div class="mode-pill">{msg["badge"]}</div>', unsafe_allow_html=True)
         if msg.get("files"):
             st.caption("📎 " + ", ".join(msg["files"]))
-        st.markdown(msg["content"])
+        if msg["role"] == "assistant":
+            render_message_content(msg["content"], f"{active_id}_{idx}")
+        else:
+            st.markdown(msg["content"])
 
 submission = st.chat_input(
-    "Сообщение...",
+    "Напиши задачу, попроси игру/код или прикрепи фото/файл...",
     accept_file="multiple",
-    file_type=["png", "jpg", "jpeg", "webp", "pdf", "txt", "py", "csv", "json", "md"],
+)
+
+CODE_GAME_SYSTEM = (
+    "Отвечай на русском языке. Если пользователь просит создать игру, скрипт, сайт или программу — "
+    "пиши полный, рабочий, готовый к запуску код без заглушек в блоках ```язык ... ```. "
+    "Для браузерных игр делай единый самодостаточный ```html блок со встроенным CSS и JS, чтобы игру можно было сразу запустить."
 )
 
 if submission:
@@ -434,60 +522,57 @@ if submission:
     with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
 
-        # 1. TURBOKAFI (1-2 сек)
         if mode == "⚡ TurboKafi":
             badge = "⚡ TurboKafi"
             render_rgb_countdown(status_box, "TurboKafi", est_sec)
 
             turbo_lite_cfg = types.GenerateContentConfig(
-                system_instruction="Ты TurboKafi — мгновенный ИИ. Отвечай на русском языке сразу по сути, коротко и точно.",
+                system_instruction=f"Ты TurboKafi — мгновенный ИИ. {CODE_GAME_SYSTEM}",
             )
             turbo_fast_cfg = types.GenerateContentConfig(
-                system_instruction="Ты TurboKafi — мгновенный ИИ. Отвечай на русском языке сразу по сути, коротко и точно.",
+                system_instruction=f"Ты TurboKafi — мгновенный ИИ. {CODE_GAME_SYSTEM}",
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_LITE, turbo_lite_cfg, 6),
-                    (MODEL_FAST, turbo_fast_cfg, 8),
+                    (MODEL_LITE, turbo_lite_cfg, 7),
+                    (MODEL_FAST, turbo_fast_cfg, 9),
                 ],
                 contents,
             )
 
-        # 2. KAFI (быстрый развёрнутый ответ за 3-6 сек без зависаний)
         elif mode == "☕ Kafi":
             badge = "☕ Kafi"
             render_rgb_countdown(status_box, "Kafi", est_sec)
 
             kafi_lite_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Kafi — умный и дружелюбный ИИ. Дай полный, аккуратный и понятный ответ на русском языке с учётом контекста диалога.",
+                system_instruction=f"Ты Kafi — умный и дружелюбный ИИ. {CODE_GAME_SYSTEM}",
             )
             kafi_fast_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Kafi — умный и дружелюбный ИИ. Дай полный, аккуратный и понятный ответ на русском языке.",
+                system_instruction=f"Ты Kafi — умный и дружелюбный ИИ. {CODE_GAME_SYSTEM}",
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_LITE, kafi_lite_cfg, 8),
-                    (MODEL_FAST, kafi_fast_cfg, 8),
+                    (MODEL_LITE, kafi_lite_cfg, 9),
+                    (MODEL_FAST, kafi_fast_cfg, 9),
                 ],
                 contents,
             )
 
-        # 3. SPATION (поиск Google)
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
             render_rgb_countdown(status_box, "Spation", est_sec)
 
             spation_search_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Spation — ИИ с поиском Google. Отвечай на русском языке, опираясь на свежие факты из сети.",
+                system_instruction=f"Ты Spation — ИИ с поиском Google. {CODE_GAME_SYSTEM}",
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 thinking_config=types.ThinkingConfig(thinking_budget=1024),
             )
             spation_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Spation — умный ИИ. Отвечай на русском языке точно и понятно.",
+                system_instruction=f"Ты Spation — умный ИИ. {CODE_GAME_SYSTEM}",
             )
 
             answer_text = generate_reliable(
@@ -499,43 +584,15 @@ if submission:
                 contents,
             )
 
-        # 4. PRO SERIES (глубокий анализ)
         else:
             badge = "👑 Pro Series"
             render_rgb_countdown(status_box, "Pro Series", est_sec)
 
             pro_main_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — флагманский ИИ для кода, логики и документов. Думай глубоко, проверяй всё на ошибки и отвечай на русском языке.",
+                system_instruction=f"Ты Pro Series — флагманский разработчик игр и кода. {CODE_GAME_SYSTEM}",
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 thinking_config=types.ThinkingConfig(thinking_budget=2048),
             )
             pro_fast_deep_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — экспертный ИИ. Проведи глубокий анализ и дай структурированный ответ на русском языке.",
-                tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=3072),
-            )
-            pro_lite_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный ответ на русском языке.",
-            )
-
-            answer_text = generate_reliable(
-                [
-                    (MODEL_PRO, pro_main_cfg, 16),
-                    (MODEL_FAST, pro_fast_deep_cfg, 18),
-                    (MODEL_LITE, pro_lite_backup_cfg, 14),
-                ],
-                contents,
-            )
-
-        status_box.empty()
-        st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
-        st.markdown(answer_text)
-
-    current_chat["messages"].append(
-        {
-            "role": "assistant",
-            "content": answer_text,
-            "badge": badge,
-        }
-    )
-    st.rerun()
+                system_instruction=f"Ты Pro Series — экспертный разработчик игр и кода. {CODE_GAME_SYSTEM}",
+                tools=[types.Tool(google_search=types.Google
