@@ -5,7 +5,6 @@ import streamlit.components.v1 as components
 from google import genai
 from google.genai import types
 
-# 1. Настройка страницы (боковая панель с чатами открыта сразу)
 st.set_page_config(
     page_title="Kafi Studio",
     page_icon="✦",
@@ -13,7 +12,6 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-# 2. Современный стиль в духе Claude + RGB-обводка
 CUSTOM_CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
@@ -26,7 +24,6 @@ html, body, [class*="css"] {
     color: #ECEBE6;
 }
 
-/* Боковая панель с историей чатов */
 section[data-testid="stSidebar"] {
     background-color: #131312 !important;
     border-right: 1px solid #2A2927;
@@ -42,7 +39,6 @@ section[data-testid="stSidebar"] .block-container {
     max-width: 820px;
 }
 
-/* Заголовок */
 .brand-header {
     display: flex;
     align-items: center;
@@ -71,7 +67,6 @@ section[data-testid="stSidebar"] .block-container {
     margin-bottom: 1rem;
 }
 
-/* Переключатель моделей (таблетки) */
 div[data-testid="stRadio"] > div {
     display: flex;
     flex-direction: row;
@@ -97,7 +92,6 @@ div[data-testid="stRadio"] label:hover {
     background-color: #2B2926;
 }
 
-/* Карточки сообщений */
 div[data-testid="stChatMessage"] {
     background-color: rgba(33, 32, 30, 0.92);
     border: 1px solid #31302D;
@@ -107,7 +101,6 @@ div[data-testid="stChatMessage"] {
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
 }
 
-/* Плашка режима над ответом */
 .mode-pill {
     display: inline-flex;
     align-items: center;
@@ -122,13 +115,11 @@ div[data-testid="stChatMessage"] {
     margin-bottom: 0.55rem;
 }
 
-/* Кнопки в боковой панели */
 section[data-testid="stSidebar"] button {
     border-radius: 12px !important;
     text-align: left !important;
 }
 
-/* Поле ввода снизу */
 div[data-testid="stChatInput"] {
     background-color: #232220 !important;
     border-radius: 16px !important;
@@ -162,12 +153,10 @@ if not api_key:
 
 client = genai.Client(api_key=api_key)
 
-# Актуальные модели Gemini API (основные + быстрый резерв от перегрузки 503)
 MODEL_LITE = "gemini-3.5-flash-lite"
 MODEL_FAST = "gemini-3.5-flash"
 MODEL_PRO = "gemini-3.5-pro"
 
-# Инициализация хранилища множества чатов
 if "chats" not in st.session_state:
     first_id = str(uuid.uuid4())[:8]
     st.session_state.chats = {
@@ -197,7 +186,6 @@ def delete_chat(chat_id: str):
         st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
 
 
-# --- БОКОВАЯ ПАНЕЛЬ (СПИСОК И ИСТОРИЯ ЧАТОВ) ---
 with st.sidebar:
     st.markdown("### ✦ Kafi Studio")
     if st.button("＋ Новый чат", use_container_width=True, type="primary"):
@@ -227,11 +215,9 @@ with st.sidebar:
                 delete_chat(cid)
                 st.rerun()
 
-# Текущий активный чат
 active_id = st.session_state.active_chat_id
 current_chat = st.session_state.chats[active_id]
 
-# --- ШАПКА И ВЫБОР МОДЕЛИ ---
 st.markdown(
     '<div class="brand-header"><span class="brand-icon">✦</span><span class="brand-title">Kafi Studio</span></div>',
     unsafe_allow_html=True,
@@ -258,7 +244,6 @@ else:
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
-    """Карточка ожидания с переливающейся RGB-обводкой и реальным обратным отсчётом."""
     html_code = f"""
     <div style="
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -334,9 +319,7 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
 
 
 def build_conversation_contents(history: list[dict], current_text: str, uploaded_files: list) -> list:
-    """Собирает историю конкретного чата + текущее сообщение с фото и файлами."""
     contents = []
-
     recent_history = history[-14:]
     for item in recent_history:
         role = "user" if item["role"] == "user" else "model"
@@ -371,7 +354,6 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
 
 
 def generate_with_fallback(models_and_configs: list[tuple[str, types.GenerateContentConfig | None]], contents: list) -> str:
-    """Пробует модели по очереди при временной перегрузке 503."""
     last_err = None
     for model_name, cfg in models_and_configs:
         try:
@@ -388,7 +370,6 @@ def generate_with_fallback(models_and_configs: list[tuple[str, types.GenerateCon
     return f"Серверы временно перегружены, попробуй ещё раз через пару секунд. ({last_err})"
 
 
-# Отрисовка истории активного чата
 for msg in current_chat["messages"]:
     with st.chat_message(msg["role"]):
         if msg.get("badge"):
@@ -397,7 +378,6 @@ for msg in current_chat["messages"]:
             st.caption("📎 Прикреплено: " + ", ".join(msg["files"]))
         st.markdown(msg["content"])
 
-# Поле ввода с поддержкой фото и файлов
 submission = st.chat_input(
     "Напиши сообщение или прикрепи фото / файл...",
     accept_file="multiple",
@@ -409,12 +389,10 @@ if submission:
     uploaded_files = list(submission.files) if submission.files else []
     file_names = [f.name for f in uploaded_files]
 
-    # Автоназвание чата в списке слева по первому сообщению
     if len(current_chat["messages"]) == 0:
         raw_title = user_text.strip() if user_text.strip() else (file_names[0] if file_names else "Чат")
         current_chat["title"] = raw_title[:26] + ("..." if len(raw_title) > 26 else "")
 
-    # Показываем сообщение пользователя
     with st.chat_message("user"):
         if uploaded_files:
             for f in uploaded_files:
@@ -435,11 +413,9 @@ if submission:
         }
     )
 
-    # Генерация ответа
     with st.chat_message("assistant"):
         status_box = st.empty()
 
-        # 1. KAFI ТУРБО — потоковая выдача по словам + авторезерв на flash-lite при 503
         if mode == "⚡ Kafi (Турбо)":
             badge = "⚡ Kafi"
             render_rgb_countdown(status_box, "⚡ Kafi мгновенно отвечает...", 3)
@@ -475,7 +451,68 @@ if submission:
             answer_text = full_text if full_text else f"Сервер временно перегружен, попробуй ещё раз: {last_error}"
             stream_placeholder.markdown(answer_text)
 
-        # 2. SPATION — поиск Google + умный ответ с резервом
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
-            render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", 12
+            render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", 12)
+
+            spation_search_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Spation — умный ИИ с доступом к поиску Google. Отвечай на русском языке, опираясь на свежие факты из сети и контекст переписки.",
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                thinking_config=types.ThinkingConfig(thinking_budget=1024),
+            )
+            spation_backup_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Spation — умный ИИ-ассистент. Отвечай на русском языке точно, понятно и с опорой на историю диалога.",
+                thinking_config=types.ThinkingConfig(thinking_budget=512),
+            )
+
+            answer_text = generate_with_fallback(
+                [
+                    (MODEL_FAST, spation_search_cfg),
+                    (MODEL_LITE, spation_search_cfg),
+                    (MODEL_LITE, spation_backup_cfg),
+                ],
+                contents,
+            )
+
+            status_box.empty()
+            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
+            st.markdown(answer_text)
+
+        else:
+            badge = "👑 Pro Series"
+            render_rgb_countdown(status_box, "👑 Pro Series глубоко анализирует...", 22)
+
+            pro_main_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Pro Series — флагманский ИИ для сложного кода, анализа документов и фото. Думай глубоко, проверяй всё на ошибки и отвечай на русском языке.",
+                tools=[types.Tool(google_search=types.GoogleSearch())],
+                thinking_config=types.ThinkingConfig(thinking_budget=4096),
+            )
+            pro_fast_backup_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный, глубокий и проверенный ответ на русском языке.",
+                thinking_config=types.ThinkingConfig(thinking_budget=2048),
+            )
+            pro_lite_backup_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный и структурированный ответ на русском языке.",
+            )
+
+            answer_text = generate_with_fallback(
+                [
+                    (MODEL_PRO, pro_main_cfg),
+                    (MODEL_FAST, pro_fast_backup_cfg),
+                    (MODEL_LITE, pro_lite_backup_cfg),
+                ],
+                contents,
+            )
+
+            status_box.empty()
+            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
+            st.markdown(answer_text)
+
+    current_chat["messages"].append(
+        {
+            "role": "assistant",
+            "content": answer_text,
+            "badge": badge,
+        }
+    )
+    st.rerun()
