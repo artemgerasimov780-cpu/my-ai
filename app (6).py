@@ -8,10 +8,10 @@ from google import genai
 from google.genai import types
 
 st.set_page_config(
-    page_title="Kafi Studio",
+    page_title="Kafi",
     page_icon="✦",
-    layout="wide",
-    initial_sidebar_state="expanded",
+    layout="centered",
+    initial_sidebar_state="collapsed",
 )
 
 CUSTOM_CSS = """<style>
@@ -21,114 +21,103 @@ html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
+/* Глубокий чистый фон с мягким свечением */
 .stApp {
-    background: radial-gradient(circle at 80% 0%, #23211E 0%, #171716 45%, #121211 100%);
+    background: radial-gradient(circle at 50% -10%, rgba(217, 119, 87, 0.14) 0%, #141413 45%, #0F0F0E 100%);
     color: #ECEBE6;
 }
 
-section[data-testid="stSidebar"] {
-    background-color: #131312 !important;
-    border-right: 1px solid #2A2927;
+/* Скрываем лишний верхний мусор Streamlit */
+#MainMenu, footer, header[data-testid="stHeader"] {
+    background: transparent !important;
 }
 
-section[data-testid="stSidebar"] .block-container {
-    padding-top: 1.2rem !important;
+section[data-testid="stSidebar"] {
+    background-color: #111110 !important;
+    border-right: 1px solid #242321;
 }
 
 .block-container {
-    padding-top: 1.3rem !important;
-    padding-bottom: 6.5rem !important;
-    max-width: 840px;
+    padding-top: 1.2rem !important;
+    padding-bottom: 6rem !important;
+    max-width: 760px;
 }
 
-.brand-header {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.55rem;
-    margin-bottom: 0.15rem;
-}
-
-.brand-icon {
-    color: #D97757;
-    font-size: 1.6rem;
-    line-height: 1;
-}
-
-.brand-title {
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: #F5F4EF;
-    letter-spacing: -0.02em;
-}
-
-.brand-sub {
-    text-align: center;
-    color: #9A9890;
-    font-size: 0.86rem;
-    margin-bottom: 1rem;
-}
-
+/* Минималистичный переключатель режимов со свечением */
 div[data-testid="stRadio"] > div {
     display: flex;
     flex-direction: row;
     justify-content: center;
     gap: 0.45rem;
     flex-wrap: wrap;
+    margin-bottom: 0.6rem;
 }
 
 div[data-testid="stRadio"] label {
-    background-color: #22211F;
-    border: 1px solid #353430;
+    background: rgba(28, 27, 25, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.09);
     border-radius: 999px;
-    padding: 0.38rem 0.92rem;
-    color: #DFDDD6;
-    font-size: 0.86rem;
+    padding: 0.36rem 0.95rem;
+    color: #D8D7D0;
+    font-size: 0.85rem;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.18s ease;
+    transition: all 0.2s ease;
+    box-shadow: 0 0 14px rgba(0, 0, 0, 0.35);
 }
 
 div[data-testid="stRadio"] label:hover {
     border-color: #D97757;
-    background-color: #2B2926;
+    box-shadow: 0 0 16px rgba(217, 119, 87, 0.35);
+    color: #FFFFFF;
 }
 
+/* Карточки сообщений с тонкой RGB-подсветкой и мягким свечением */
 div[data-testid="stChatMessage"] {
-    background-color: rgba(33, 32, 30, 0.92);
-    border: 1px solid #31302D;
+    position: relative;
+    background: rgba(24, 24, 22, 0.92);
     border-radius: 18px;
-    padding: 1rem 1.2rem;
-    margin-bottom: 0.85rem;
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.22);
+    padding: 0.95rem 1.15rem;
+    margin-bottom: 0.8rem;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+    box-shadow:
+        0 0 0 1px rgba(217, 119, 87, 0.22),
+        0 6px 24px rgba(0, 0, 0, 0.35),
+        0 0 18px rgba(217, 119, 87, 0.08);
 }
 
+/* Компактная плашка режима */
 .mode-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    font-size: 0.75rem;
+    display: inline-block;
+    font-size: 0.72rem;
     font-weight: 600;
     color: #E8A58E;
-    background-color: rgba(217, 119, 87, 0.14);
-    border: 1px solid rgba(217, 119, 87, 0.32);
+    background: rgba(217, 119, 87, 0.12);
+    border: 1px solid rgba(217, 119, 87, 0.28);
     border-radius: 999px;
-    padding: 0.16rem 0.68rem;
-    margin-bottom: 0.55rem;
+    padding: 0.12rem 0.6rem;
+    margin-bottom: 0.45rem;
+}
+
+/* Поле ввода со свечением */
+div[data-testid="stChatInput"] {
+    background-color: #1C1B19 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 0 22px rgba(217, 119, 87, 0.12) !important;
 }
 
 section[data-testid="stSidebar"] button {
-    border-radius: 12px !important;
+    border-radius: 10px !important;
     text-align: left !important;
-}
-
-div[data-testid="stChatInput"] {
-    background-color: #232220 !important;
-    border-radius: 16px !important;
 }
 </style>"""
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+
+# Новая минималистичная SVG-аватарка для ИИ (светящаяся искра на тёмном фоне)
+AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%' stop-color='%23FF7A59'/><stop offset='50%' stop-color='%23D97757'/><stop offset='100%' stop-color='%238B5CF6'/></linearGradient></defs><rect width='64' height='64' rx='18' fill='%231B1A18'/><rect x='1.5' y='1.5' width='61' height='61' rx='16.5' fill='none' stroke='url(%23g)' stroke-width='2.5'/><path d='M32 13 C33.5 24 40 30.5 51 32 C40 33.5 33.5 40 32 51 C30.5 40 24 33.5 13 32 C24 30.5 30.5 24 32 13 Z' fill='url(%23g)'/></svg>"""
+USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%23252421'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
 
 
 def get_api_key() -> str:
@@ -144,12 +133,7 @@ def get_api_key() -> str:
 api_key = get_api_key()
 
 if not api_key:
-    st.markdown(
-        '<div class="brand-header"><span class="brand-icon">✦</span><span class="brand-title">Kafi Studio</span></div>',
-        unsafe_allow_html=True,
-    )
-    with st.expander("🔑 Настройка API-ключа", expanded=True):
-        api_key = st.text_input("Вставь Gemini API Key", type="password")
+    api_key = st.text_input("Gemini API Key", type="password")
     if not api_key:
         st.stop()
 
@@ -188,136 +172,99 @@ def delete_chat(chat_id: str):
         st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
 
 
+# Минималистичная боковая панель с историей чатов
 with st.sidebar:
-    st.markdown("### ✦ Kafi Studio")
     if st.button("＋ Новый чат", use_container_width=True, type="primary"):
         create_new_chat()
         st.rerun()
 
     st.markdown("---")
-    st.caption("История чатов")
-
     chat_ids = list(st.session_state.chats.keys())[::-1]
     for cid in chat_ids:
         chat_info = st.session_state.chats[cid]
         is_active = cid == st.session_state.active_chat_id
         c_open, c_del = st.columns([5, 1])
         with c_open:
-            label = f"💬 {chat_info['title']}" if is_active else chat_info["title"]
-            if st.button(
-                label,
-                key=f"open_{cid}",
-                use_container_width=True,
-                type="secondary",
-            ):
+            label = f"● {chat_info['title']}" if is_active else chat_info["title"]
+            if st.button(label, key=f"open_{cid}", use_container_width=True):
                 st.session_state.active_chat_id = cid
                 st.rerun()
         with c_del:
-            if st.button("✕", key=f"del_{cid}", help="Удалить чат"):
+            if st.button("✕", key=f"del_{cid}"):
                 delete_chat(cid)
                 st.rerun()
 
 active_id = st.session_state.active_chat_id
 current_chat = st.session_state.chats[active_id]
 
-st.markdown(
-    '<div class="brand-header"><span class="brand-icon">✦</span><span class="brand-title">Kafi Studio</span></div>',
-    unsafe_allow_html=True,
-)
-st.markdown(
-    '<div class="brand-sub">История чатов слева • Видит фото и файлы • Умный таймер</div>',
-    unsafe_allow_html=True,
-)
-
+# Только чистый переключатель режимов без лишних текстов
 mode = st.radio(
-    "Режим:",
+    "Режим",
     ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series"],
     index=0,
     horizontal=True,
     label_visibility="collapsed",
 )
 
-if mode == "⚡ TurboKafi":
-    st.caption("⚡ **TurboKafi** — сверхбыстрый ответ за 1–2 секунды без лишних раздумий.")
-elif mode == "☕ Kafi":
-    st.caption("☕ **Kafi** — сбалансированный умный режим (ответ за 5–20 сек).")
-elif mode == "🌌 Spation":
-    st.caption("🌌 **Spation** — поиск актуальной информации в Google и разбор файлов.")
-else:
-    st.caption("👑 **Pro Series** — глубокий анализ сложного кода, логики и документов.")
 
-
-def estimate_smart_seconds(selected_mode: str, text: str, files_count: int, history_len: int) -> int:
-    """Рассчитывает реальное время ожидания с запасом под выбранный режим и сложность."""
+def estimate_smart_seconds(selected_mode: str, text: str, files_count: int) -> int:
     words = len(text.split())
-    has_code_or_complex = any(
-        k in text.lower()
-        for k in ["код", "script", "python", "ошибк", "почему", "напиши", "сделай", "таблиц", "анализ", "сравни"]
-    )
-
     if selected_mode == "⚡ TurboKafi":
         return 2 if (words < 30 and files_count == 0) else 3
-
     elif selected_mode == "☕ Kafi":
-        base = 5
-        extra = (words // 15) + (files_count * 4) + (3 if has_code_or_complex else 0) + (history_len // 6)
-        return min(max(base + extra, 5), 20)
-
+        return min(max(5 + (words // 15) + (files_count * 4), 5), 20)
     elif selected_mode == "🌌 Spation":
-        base = 8
-        extra = (words // 15) + (files_count * 4) + (3 if has_code_or_complex else 0)
-        return min(base + extra + 2, 24)
-
-    else:  # Pro Series
-        base = 12
-        extra = (words // 12) + (files_count * 5) + (4 if has_code_or_complex else 0)
-        return min(base + extra + 3, 35)
+        return min(9 + (words // 15) + (files_count * 4), 24)
+    else:
+        return min(13 + (words // 12) + (files_count * 5), 35)
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
-    """Карточка ожидания с RGB-обводкой и живым таймером с автозапасом."""
+    """Минималистичная плашка с переливающейся RGB-обводкой, свечением и таймером."""
     html_code = f"""
     <div style="
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        border-radius: 15px;
-        padding: 2.5px;
+        border-radius: 14px;
+        padding: 2px;
         background: linear-gradient(90deg, #ff007f, #ff8c00, #ffe600, #00ff88, #00d4ff, #7a00ff, #ff007f);
         background-size: 300% 300%;
         animation: rgbFlow 3s linear infinite;
+        box-shadow: 0 0 18px rgba(217, 119, 87, 0.25), 0 0 28px rgba(122, 0, 255, 0.16);
         box-sizing: border-box;
     ">
         <div style="
-            background-color: #1C1B19;
-            border-radius: 13px;
-            padding: 11px 15px;
+            background-color: #161614;
+            border-radius: 12px;
+            padding: 10px 14px;
             color: #ECEBE6;
             display: flex;
             align-items: center;
             justify-content: space-between;
         ">
-            <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 9px;">
                 <span style="
                     display: inline-block;
-                    width: 9px;
-                    height: 9px;
+                    width: 8px;
+                    height: 8px;
                     border-radius: 50%;
                     background-color: #D97757;
+                    box-shadow: 0 0 8px #D97757;
                     animation: pulseDot 1s infinite;
                 "></span>
-                <span style="font-size: 14px; font-weight: 500; color: #E5E4DE;">{label}</span>
+                <span style="font-size: 13.5px; font-weight: 500; color: #E5E4DE;">{label}</span>
             </div>
             <div style="
-                font-size: 13.5px;
+                font-size: 13px;
                 font-weight: 700;
                 color: #F3B39E;
-                background: rgba(217, 119, 87, 0.16);
+                background: rgba(217, 119, 87, 0.14);
                 border: 1px solid rgba(217, 119, 87, 0.35);
                 border-radius: 999px;
-                padding: 3px 12px;
-                min-width: 112px;
+                padding: 2px 11px;
+                min-width: 86px;
                 text-align: center;
                 font-variant-numeric: tabular-nums;
-            " id="timer-badge">Осталось: {estimated_seconds} сек</div>
+            " id="timer-badge">{estimated_seconds} сек</div>
         </div>
     </div>
     <style>
@@ -339,20 +286,20 @@ def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
         const interval = setInterval(() => {{
             left -= 1;
             if (left > 0) {{
-                badge.textContent = "Осталось: " + left + " сек";
+                badge.textContent = left + " сек";
             }} else if (!extended) {{
                 extended = true;
                 left = 4;
-                badge.textContent = "+4 сек (дописываю)";
+                badge.textContent = "+4 сек";
             }} else {{
-                badge.textContent = "Почти готово...";
+                badge.textContent = "...";
                 clearInterval(interval);
             }}
         }}, 1000);
     </script>
     """
     with placeholder:
-        components.html(html_code, height=64)
+        components.html(html_code, height=58)
 
 
 def build_conversation_contents(history: list[dict], current_text: str, uploaded_files: list) -> list:
@@ -363,7 +310,7 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
         text_part = item["content"]
         if item.get("files"):
             files_note = ", ".join(item["files"])
-            text_part = f"[Прикреплённые файлы: {files_note}]\n{text_part}"
+            text_part = f"[Файлы: {files_note}]\n{text_part}"
         contents.append(
             types.Content(
                 role=role,
@@ -375,7 +322,7 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
     if current_text.strip():
         current_parts.append(types.Part.from_text(text=current_text))
     else:
-        current_parts.append(types.Part.from_text(text="Проанализируй прикреплённые файлы и подробно ответь."))
+        current_parts.append(types.Part.from_text(text="Разбери прикреплённые файлы."))
 
     for f in uploaded_files:
         file_bytes = f.getvalue()
@@ -404,33 +351,37 @@ def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateConten
         return future.result(timeout=timeout_sec)
 
 
-def generate_with_fallback(
+def generate_reliable(
     models_and_configs: list[tuple[str, types.GenerateContentConfig | None, int]],
     contents: list,
 ) -> str:
+    """Надёжный вызов с автоповтором — срабатывает у любого пользователя с первого раза."""
     last_err = None
     for model_name, cfg, timeout_sec in models_and_configs:
-        try:
-            text = call_with_timeout(model_name, contents, cfg, timeout_sec=timeout_sec)
-            if text:
-                return text
-        except Exception as e:
-            last_err = e
-            time.sleep(0.25)
-            continue
-    return f"Серверы сейчас перегружены, попробуй отправить запрос ещё раз. ({last_err})"
+        for attempt in range(2):
+            try:
+                text = call_with_timeout(model_name, contents, cfg, timeout_sec=timeout_sec)
+                if text and text.strip():
+                    return text
+            except Exception as e:
+                last_err = e
+                time.sleep(0.35)
+    return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
+# Отрисовка истории с новой аватаркой
 for msg in current_chat["messages"]:
-    with st.chat_message(msg["role"]):
+    avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
+    with st.chat_message(msg["role"], avatar=avatar_img):
         if msg.get("badge"):
             st.markdown(f'<div class="mode-pill">{msg["badge"]}</div>', unsafe_allow_html=True)
         if msg.get("files"):
-            st.caption("📎 Прикреплено: " + ", ".join(msg["files"]))
+            st.caption("📎 " + ", ".join(msg["files"]))
         st.markdown(msg["content"])
 
+# Минималистичное поле ввода
 submission = st.chat_input(
-    "Напиши сообщение или прикрепи фото / файл...",
+    "Сообщение...",
     accept_file="multiple",
     file_type=["png", "jpg", "jpeg", "webp", "pdf", "txt", "py", "csv", "json", "md"],
 )
@@ -442,112 +393,89 @@ if submission:
 
     if len(current_chat["messages"]) == 0:
         raw_title = user_text.strip() if user_text.strip() else (file_names[0] if file_names else "Чат")
-        current_chat["title"] = raw_title[:26] + ("..." if len(raw_title) > 26 else "")
+        current_chat["title"] = raw_title[:24] + ("..." if len(raw_title) > 24 else "")
 
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar=USER_AVATAR):
         if uploaded_files:
             for f in uploaded_files:
                 if f.type and f.type.startswith("image/"):
-                    st.image(f, width=280)
+                    st.image(f, width=260)
                 else:
                     st.caption(f"📄 {f.name}")
         if user_text:
             st.markdown(user_text)
 
     contents = build_conversation_contents(current_chat["messages"], user_text, uploaded_files)
-    est_sec = estimate_smart_seconds(mode, user_text, len(uploaded_files), len(current_chat["messages"]))
+    est_sec = estimate_smart_seconds(mode, user_text, len(uploaded_files))
 
     current_chat["messages"].append(
         {
             "role": "user",
-            "content": user_text if user_text else "(Отправлены файлы)",
+            "content": user_text if user_text else "(Файлы)",
             "files": file_names,
         }
     )
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
 
-        # 1. TURBOKAFI — ответ за 1-2 секунды (потоково, без thinking_budget чтобы не было 400 ошибки)
+        # 1. TURBOKAFI (1-2 сек, надёжный вызов без обрывов у друзей)
         if mode == "⚡ TurboKafi":
             badge = "⚡ TurboKafi"
-            render_rgb_countdown(status_box, "⚡ TurboKafi отвечает за 1–2 сек...", est_sec)
-            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
-            stream_placeholder = st.empty()
-            full_text = ""
-            last_error = None
+            render_rgb_countdown(status_box, "TurboKafi", est_sec)
 
             turbo_lite_cfg = types.GenerateContentConfig(
-                system_instruction="Ты TurboKafi — сверхбыстрый ИИ. Отвечай на русском языке мгновенно, коротко и по делу.",
+                system_instruction="Ты TurboKafi — мгновенный ИИ. Отвечай на русском языке сразу по сути, коротко и точно.",
             )
             turbo_fast_cfg = types.GenerateContentConfig(
-                system_instruction="Ты TurboKafi — сверхбыстрый ИИ. Отвечай на русском языке мгновенно, коротко и по делу.",
+                system_instruction="Ты TurboKafi — мгновенный ИИ. Отвечай на русском языке сразу по сути, коротко и точно.",
                 thinking_config=types.ThinkingConfig(thinking_budget=0),
             )
 
-            for candidate_model, candidate_cfg in [(MODEL_LITE, turbo_lite_cfg), (MODEL_FAST, turbo_fast_cfg)]:
-                try:
-                    for chunk in client.models.generate_content_stream(
-                        model=candidate_model,
-                        contents=contents,
-                        config=candidate_cfg,
-                    ):
-                        if not full_text:
-                            status_box.empty()
-                        if chunk.text:
-                            full_text += chunk.text
-                            stream_placeholder.markdown(full_text + "▌")
-                    if full_text:
-                        break
-                except Exception as e:
-                    last_error = e
-                    time.sleep(0.2)
-                    continue
-
-            status_box.empty()
-            answer_text = full_text if full_text else f"Сервер временно занят, нажми ещё раз: {last_error}"
-            stream_placeholder.markdown(answer_text)
-
-        # 2. KAFI — вдумчивый ответ за 5-20 секунд
-        elif mode == "☕ Kafi":
-            badge = "☕ Kafi"
-            render_rgb_countdown(status_box, "☕ Kafi формирует продуманный ответ...", est_sec)
-
-            kafi_main_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Kafi — умный и дружелюбный ИИ-ассистент. Дай полный, аккуратный и понятный ответ на русском языке с учётом контекста диалога.",
-                thinking_config=types.ThinkingConfig(thinking_budget=1024),
-            )
-            kafi_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Kafi — умный ИИ-ассистент. Дай полный и понятный ответ на русском языке.",
-            )
-
-            answer_text = generate_with_fallback(
+            answer_text = generate_reliable(
                 [
-                    (MODEL_FAST, kafi_main_cfg, 20),
-                    (MODEL_LITE, kafi_backup_cfg, 15),
+                    (MODEL_LITE, turbo_lite_cfg, 8),
+                    (MODEL_FAST, turbo_fast_cfg, 10),
                 ],
                 contents,
             )
 
-            status_box.empty()
-            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
-            st.markdown(answer_text)
+        # 2. KAFI (5-20 сек)
+        elif mode == "☕ Kafi":
+            badge = "☕ Kafi"
+            render_rgb_countdown(status_box, "Kafi", est_sec)
 
-        # 3. SPATION — поиск в Google + анализ
+            kafi_main_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Kafi — умный и дружелюбный ИИ. Дай полный, аккуратный и понятный ответ на русском языке.",
+                thinking_config=types.ThinkingConfig(thinking_budget=1024),
+            )
+            kafi_backup_cfg = types.GenerateContentConfig(
+                system_instruction="Ты Kafi — умный ИИ. Дай полный и понятный ответ на русском языке.",
+            )
+
+            answer_text = generate_reliable(
+                [
+                    (MODEL_FAST, kafi_main_cfg, 20),
+                    (MODEL_LITE, kafi_backup_cfg, 14),
+                ],
+                contents,
+            )
+
+        # 3. SPATION (поиск Google)
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
-            render_rgb_countdown(status_box, "🌌 Spation ищет в Google и думает...", est_sec)
+            render_rgb_countdown(status_box, "Spation", est_sec)
 
             spation_search_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Spation — умный ИИ с доступом к поиску Google. Отвечай на русском языке, опираясь на свежие факты из сети и контекст переписки.",
+                system_instruction="Ты Spation — ИИ с поиском Google. Отвечай на русском языке, опираясь на свежие факты из сети.",
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 thinking_config=types.ThinkingConfig(thinking_budget=1024),
             )
             spation_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Spation — умный ИИ-ассистент. Отвечай на русском языке точно и понятно.",
+                system_instruction="Ты Spation — умный ИИ. Отвечай на русском языке точно и понятно.",
             )
 
-            answer_text = generate_with_fallback(
+            answer_text = generate_reliable(
                 [
                     (MODEL_FAST, spation_search_cfg, 16),
                     (MODEL_LITE, spation_search_cfg, 14),
@@ -556,30 +484,26 @@ if submission:
                 contents,
             )
 
-            status_box.empty()
-            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
-            st.markdown(answer_text)
-
-        # 4. PRO SERIES — глубокий анализ и код
+        # 4. PRO SERIES (глубокий анализ)
         else:
             badge = "👑 Pro Series"
-            render_rgb_countdown(status_box, "👑 Pro Series глубоко анализирует...", est_sec)
+            render_rgb_countdown(status_box, "Pro Series", est_sec)
 
             pro_main_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — флагманский ИИ для сложного кода, анализа документов и фото. Думай глубоко, проверяй всё на ошибки и отвечай на русском языке.",
+                system_instruction="Ты Pro Series — флагманский ИИ для кода, логики и документов. Думай глубоко, проверяй всё на ошибки и отвечай на русском языке.",
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 thinking_config=types.ThinkingConfig(thinking_budget=2048),
             )
             pro_fast_deep_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — флагманский экспертный ИИ. Проведи глубокий анализ, проверь логику и код на любые ошибки и дай структурированный ответ на русском языке.",
+                system_instruction="Ты Pro Series — экспертный ИИ. Проведи глубокий анализ и дай структурированный ответ на русском языке.",
                 tools=[types.Tool(google_search=types.GoogleSearch())],
                 thinking_config=types.ThinkingConfig(thinking_budget=3072),
             )
             pro_lite_backup_cfg = types.GenerateContentConfig(
-                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный, глубокий и проверенный ответ на русском языке.",
+                system_instruction="Ты Pro Series — экспертный ИИ. Дай максимально точный ответ на русском языке.",
             )
 
-            answer_text = generate_with_fallback(
+            answer_text = generate_reliable(
                 [
                     (MODEL_PRO, pro_main_cfg, 16),
                     (MODEL_FAST, pro_fast_deep_cfg, 18),
@@ -588,9 +512,9 @@ if submission:
                 contents,
             )
 
-            status_box.empty()
-            st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
-            st.markdown(answer_text)
+        status_box.empty()
+        st.markdown(f'<div class="mode-pill">{badge}</div>', unsafe_allow_html=True)
+        st.markdown(answer_text)
 
     current_chat["messages"].append(
         {
