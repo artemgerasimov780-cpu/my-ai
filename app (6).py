@@ -1,9 +1,11 @@
 import os
 import re
+import io
 import json
 import time
 import uuid
 import hashlib
+import zipfile
 import concurrent.futures
 import streamlit as st
 import streamlit.components.v1 as components
@@ -20,7 +22,6 @@ st.set_page_config(
 SESSIONS_DIR = ".kafi_sessions"
 os.makedirs(SESSIONS_DIR, exist_ok=True)
 
-# Удаляем старый общий файл истории, чтобы чужие никогда не видели переписки
 if os.path.exists("kafi_chats_history.json"):
     try:
         os.remove("kafi_chats_history.json")
@@ -44,7 +45,6 @@ html, body, [class*="css"] {
     background: transparent !important;
 }
 
-/* Боковая панель в минималистичном стиле Gemini */
 section[data-testid="stSidebar"] {
     background-color: #161617 !important;
     border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
@@ -83,7 +83,6 @@ section[data-testid="stSidebar"] > div:first-child {
     letter-spacing: 0.02em;
 }
 
-/* Плоские кнопки меню и чатов без рамок (как в Gemini) */
 section[data-testid="stSidebar"] button {
     background: transparent !important;
     border: none !important;
@@ -104,7 +103,6 @@ section[data-testid="stSidebar"] button:hover {
     color: #FFFFFF !important;
 }
 
-/* Активный чат / кнопка — мягкая тёмная пилюля */
 section[data-testid="stSidebar"] button[kind="primary"] {
     background-color: rgba(255, 255, 255, 0.10) !important;
     color: #FFFFFF !important;
@@ -115,7 +113,6 @@ section[data-testid="stSidebar"] button[kind="primary"]:hover {
     background-color: rgba(255, 255, 255, 0.14) !important;
 }
 
-/* Поле поиска в боковой панели */
 section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
     background-color: #1F1F21 !important;
     border: 1px solid rgba(255, 255, 255, 0.08) !important;
@@ -135,7 +132,6 @@ section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
     max-width: 820px;
 }
 
-/* Карточки сообщений — плавные 60 FPS */
 div[data-testid="stChatMessage"] {
     background-color: #171715;
     border-radius: 16px;
@@ -204,7 +200,6 @@ div[data-testid="stDownloadButton"] button:hover {
     border-color: #00D4FF !important;
 }
 
-/* Нижняя закреплённая панель с выбором ИИ и чатом */
 div[data-testid="stBottom"] {
     background: linear-gradient(180deg, rgba(12, 12, 11, 0) 0%, rgba(12, 12, 11, 0.96) 28%, #0C0C0B 100%) !important;
     padding-bottom: 0.8rem !important;
@@ -244,8 +239,6 @@ AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' v
 USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%2323221F'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
 
 
-# Приватная история для каждого пользователя отдельно через уникальный ID в ссылке (?sid=...)
-# Без пароля и админки: каждый видит только свои чаты, чужие их не видят.
 def get_user_session_id() -> str:
     sid = st.query_params.get("sid", "")
     if isinstance(sid, list):
@@ -407,7 +400,67 @@ def is_playable_html(lang: str, code_body: str) -> bool:
     )
 
 
-# Боковая панель в стиле Gemini (как на скриншоте)
+def unpack_uploaded_file_to_text(file_name: str, mime_type: str, file_bytes: bytes) -> tuple[str | None, str]:
+    """
+    Распаковывает .zip архивы и читает текстовые/кодовые файлы, чтобы Gemini API
+    никогда не получал неподдерживаемый application/zip в inline_data (ошибка 400 INVALID_ARGUMENT).
+    """
+    lower_name = file_name.lower()
+    is_zip = (
+        lower_name.endswith(".zip")
+        or "zip" in (mime_type or "").lower()
+        or file_bytes[:4] == b"PK\x03\x04"
+    )
+
+    text_exts = (
+        ".py", ".txt", ".md", ".json", ".csv", ".js", ".ts", ".jsx", ".tsx",
+        ".html", ".htm", ".css", ".cs", ".lua", ".cpp", ".cc", ".cxx", ".c",
+        ".h", ".hpp", ".xml", ".yaml", ".yml", ".sql", ".sh", ".bat", ".ps1",
+        ".toml", ".ini", ".cfg", ".log", ".svg", ".glsl", ".frag", ".vert",
+    )
+
+    if is_zip:
+        extracted_sections = []
+        total_chars = 0
+        max_chars = 120000
+        try:
+            with zipfile.ZipFile(io.BytesIO(file_bytes)) as zf:
+                for info in zf.infolist():
+                    if info.is_dir():
+                        continue
+                    inner_name = info.filename
+                    inner_low = inner_name.lower()
+                    if inner_low.endswith(text_exts) or "/" not in inner_low:
+                        try:
+                            raw = zf.read(info.filename)
+                            decoded = raw.decode("utf-8", errors="replace")
+                            printable_ratio = sum(1 for ch in decoded[:2000] if ch.isprintable() or ch in "\r\n\t") / max(len(decoded[:2000]), 1)
+                            if printable_ratio > 0.75:
+                                snippet = decoded[:40000]
+                                extracted_sections.append(f"--- Файл из архива: {inner_name} ---\n{snippet}")
+                                total_chars += len(snippet)
+                                if total_chars >= max_chars:
+                                    extracted_sections.append("... [архив обрезан по лимиту размера] ...")
+                                    break
+                        except Exception:
+                            continue
+        except Exception as e:
+            return (f"[Не удалось прочитать архив {file_name}: {e}]", "zip_error")
+
+        if extracted_sections:
+            return ("\n\n".join(extracted_sections), "zip_extracted")
+        return (f"[Архив {file_name} не содержит читаемых текстовых/кодовых файлов]", "zip_empty")
+
+    if lower_name.endswith(text_exts) or (mime_type or "").startswith("text/"):
+        try:
+            decoded = file_bytes.decode("utf-8", errors="replace")[:80000]
+            return (f"--- Файл: {file_name} ---\n{decoded}", "text_extracted")
+        except Exception:
+            pass
+
+    return (None, "binary_media")
+
+
 with st.sidebar:
     st.markdown(
         '<div class="sidebar-brand"><span class="sidebar-brand-icon">✦</span> Kafi</div>',
@@ -483,12 +536,12 @@ def detect_task_type(text: str) -> str:
     low = text.lower()
     game_words = [
         "игр", "поглад", "кот", "кликер", "змейк", "шутер", "платформер",
-        "симулятор", "аркад", "тетрис", "гонк", "персик", "3d", "2d",
+        "симулятор", "аркад", "тетрис", "гонк", "персик", "3d", "2d", "раннер", "runner",
     ]
     code_words = [
         "код", "скрипт", "python", "html", "css", "js", "javascript", "lua",
         "roblox", "unity", "c#", "c++", "ошибк", "баг", "сайт", "приложен",
-        "бот", "парсер", "функци", "алгоритм", "sql",
+        "бот", "парсер", "функци", "алгоритм", "sql", "архив", "zip",
     ]
     logic_words = [
         "реши", "уравнен", "задач", "почему", "объясни", "сравни",
@@ -506,36 +559,36 @@ def detect_task_type(text: str) -> str:
 
 def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
     core_rules = (
-        "Отвечай на русском языке. Будь максимально умным, точным и честным: "
-        "не выдумывай факты, API или библиотеки. Сначала мысленно проверяй логику, "
-        "математику и синтаксис, затем давай чёткий, структурированный и полезный ответ без воды."
+        "Отвечай на русском языке. Думай как первоклассный архитектор и аналитик: "
+        "сначала проанализируй суть задачи, проверь логику, математику, физику и граничные случаи, "
+        "не выдумывай несуществующие API и выдавай чёткий, выверенный и глубокий результат без воды."
     )
     if task_type == "game":
         return (
             f"{base_role} {core_rules} "
-            "РЕЖИМ ГЕЙМДЕВ-СТУДИИ: Создай красивую, полностью рабочую, живую браузерную игру "
-            "в ОДНОМ самодостаточном блоке ```html ... ``` (весь HTML, CSS и JS внутри, без битых внешних ссылок). "
-            "ПРАВИЛА КАЧЕСТВА: "
-            "1) Никаких уродливых примитивных 3D-шаров и торчащих палок — используй детализированный 2.5D HTML5 Canvas "
-            "с мягкими градиентами, тенями, плавными анимациями 60 FPS, частицами и отзывчивым управлением (мышь + тач). "
-            "2) Встрой синтезатор звука на Web Audio API (запуск по первому клику, кнопка Вкл/Выкл звука). "
-            "3) Перед выдачей проверь, что в JS нет синтаксических ошибок, незакрытых скобок и undefined-переменных."
+            "РЕЖИМ ГЕЙМДЕВ-СТУДИИ УРОВНЯ PRO: "
+            "Если пользователь прислал пример игры (в коде или ZIP-архиве) и просит сделать лучше — "
+            "внимательно изучи механики, управление, физику, визуал и звук оригинала, сохрани всё лучшее "
+            "и прокачай игру на порядок: плавная физика (deltaTime / 60 FPS), продуманный геймплей, прогрессия/сложность/очки, "
+            "сочные эффекты частиц, экран старта/поражения/рестарта, управление с клавиатуры + мыши/тача и "
+            "синтезатор звука на Web Audio API (запуск по первому клику, кнопка Вкл/Выкл звука). "
+            "Выдавай игру в ОДНОМ самодостаточном блоке ```html ... ``` (весь HTML, CSS и JS внутри, "
+            "без битых внешних ссылок и без синтаксических ошибок)."
         )
     elif task_type == "code":
         return (
             f"{base_role} {core_rules} "
-            "РЕЖИМ ГЛАВНОГО ПРОГРАММИСТА: Пиши безупречный, современный, полностью рабочий код "
+            "РЕЖИМ ГЛАВНОГО ИНЖЕНЕРА: Пиши чистый, продуманный, полностью рабочий код "
             "в блоках ```язык ... ```. "
-            "ОБЯЗАТЕЛЬНО: "
-            "1) Указывай все нужные импорты, не оставляй заглушек (`# TODO`, `...`, `pass`). "
-            "2) Проверяй все скобки, типы, имена переменных и граничные случаи — код должен запускаться с первого раза без ошибок. "
-            "3) Если пользователь прислал ошибку или баг — сначала точно назови причину, затем дай готовый исправленный код."
+            "Всегда указывай все нужные импорты, не оставляй заглушек (`# TODO`, `...`, `pass`), "
+            "проверяй все скобки, типы, имена переменных и обработку ошибок. "
+            "При разборе архива или файла сначала кратко укажи ключевые детали/проблемы, затем дай готовое решение."
         )
     elif task_type == "logic":
         return (
             f"{base_role} {core_rules} "
-            "РЕЖИМ ЭКСПЕРТА-АНАЛИТИКА: Разбирай вопрос глубоко и по шагам, перепроверяй все расчёты и факты, "
-            "давай ясный итоговый вывод."
+            "РЕЖИМ ГЛУБОКОГО АНАЛИТИКА: Разбирай задачу многослойно: предпосылки, шаги расчёта, "
+            "проверка на противоречия, риски/исключения и точный итоговый вывод."
         )
     return f"{base_role} {core_rules}"
 
@@ -578,19 +631,19 @@ def render_message_content(text: str, msg_key: str, is_latest: bool = False):
 
 def estimate_smart_seconds(selected_mode: str, text: str, files_count: int, task_type: str) -> int:
     words = len(text.split())
-    task_bonus = {"game": 9, "code": 5, "logic": 3, "chat": 0}.get(task_type, 0)
+    task_bonus = {"game": 10, "code": 6, "logic": 4, "chat": 0}.get(task_type, 0)
 
     if selected_mode == "⚡ TurboKafi":
         base = 2 + (1 if task_type in ("game", "code") else 0)
-        return min(base + (words // 30) + (files_count * 2), 8)
+        return min(base + (words // 30) + (files_count * 2), 9)
     elif selected_mode == "☕ Kafi":
-        return min(max(4 + task_bonus + (words // 18) + (files_count * 3), 4), 16)
+        return min(max(4 + task_bonus + (words // 18) + (files_count * 3), 4), 18)
     elif selected_mode == "🌌 Spation":
-        return min(8 + task_bonus + (words // 15) + (files_count * 4), 26)
+        return min(8 + task_bonus + (words // 15) + (files_count * 4), 28)
     elif selected_mode == "👑 Pro Series":
-        return min(12 + task_bonus + (words // 12) + (files_count * 5), 38)
+        return min(13 + task_bonus + (words // 12) + (files_count * 5), 40)
     else:
-        return min(22 + task_bonus + (words // 8) + (files_count * 6), 60)
+        return min(24 + task_bonus + (words // 8) + (files_count * 6), 65)
 
 
 def render_rgb_countdown(placeholder, label: str, estimated_seconds: int):
@@ -686,26 +739,33 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
         )
 
     current_parts = []
+    text_chunks = []
     if current_text.strip():
-        current_parts.append(types.Part.from_text(text=current_text))
+        text_chunks.append(current_text.strip())
     else:
-        current_parts.append(types.Part.from_text(text="Разбери прикреплённые файлы и помоги по задаче."))
+        text_chunks.append("Разбери прикреплённые файлы и помоги по задаче.")
+
+    supported_binary_prefixes = ("image/", "audio/", "video/", "application/pdf")
 
     for f in uploaded_files:
         file_bytes = f.getvalue()
         mime_type = f.type or "application/octet-stream"
-        if mime_type == "application/octet-stream" or f.name.lower().endswith(
-            (".py", ".txt", ".md", ".json", ".csv", ".js", ".html", ".css", ".cs", ".lua", ".cpp", ".c", ".h", ".xml", ".yaml", ".yml", ".sql")
-        ):
-            if not mime_type.startswith(("image/", "application/pdf", "audio/", "video/")):
-                mime_type = "text/plain"
-        current_parts.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
+        unpacked_text, _ = unpack_uploaded_file_to_text(f.name, mime_type, file_bytes)
 
+        if unpacked_text is not None:
+            text_chunks.append(unpacked_text)
+        elif mime_type.startswith(supported_binary_prefixes):
+            current_parts.append(types.Part.from_bytes(data=file_bytes, mime_type=mime_type))
+        else:
+            safe_txt = file_bytes.decode("utf-8", errors="replace")[:40000]
+            text_chunks.append(f"--- Файл ({mime_type}): {f.name} ---\n{safe_txt}")
+
+    current_parts.insert(0, types.Part.from_text(text="\n\n".join(text_chunks)))
     contents.append(types.Content(role="user", parts=current_parts))
     return contents
 
 
-def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 24) -> str:
+def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 26) -> str:
     executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     future = executor.submit(
         lambda: (client.models.generate_content(model=model_name, contents=contents, config=cfg).text or "")
@@ -733,7 +793,6 @@ def generate_reliable(
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
-# Режим «Библиотека» — все твои созданные игры и файлы кода в одном месте
 if st.session_state.active_view == "library":
     st.markdown("### 📚 Библиотека игр и кода")
     found_any = False
@@ -763,7 +822,6 @@ if st.session_state.active_view == "library":
     st.stop()
 
 
-# Отрисовка сообщений активного чата
 total_msgs = len(current_chat["messages"])
 for idx, msg in enumerate(current_chat["messages"]):
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
@@ -779,7 +837,6 @@ for idx, msg in enumerate(current_chat["messages"]):
         else:
             st.markdown(msg["content"])
 
-# Закреплённая нижняя панель: выбор ИИ слева + поле ввода с фото справа
 with st._bottom:
     col_mode, col_input = st.columns([1.8, 5.2], vertical_alignment="bottom")
     with col_mode:
@@ -792,7 +849,7 @@ with st._bottom:
         )
     with col_input:
         submission = st.chat_input(
-            "Сообщение, код, игра или фото/файл...",
+            "Сообщение, код, игра, .zip или фото/файл...",
             accept_file="multiple",
         )
 
@@ -824,7 +881,8 @@ if submission or upgrade_prompt:
         if user_text:
             st.markdown(user_text)
 
-    task_type = detect_task_type(user_text)
+    combined_for_detect = f"{user_text} {' '.join(file_names)}"
+    task_type = detect_task_type(combined_for_detect)
     contents = build_conversation_contents(current_chat["messages"], user_text, uploaded_files)
     est_sec = estimate_smart_seconds(mode, user_text, len(uploaded_files), task_type)
 
@@ -838,8 +896,8 @@ if submission or upgrade_prompt:
     save_user_chats()
 
     task_label_ru = {
-        "game": "Создаю игру со звуком и анимацией",
-        "code": "Пишу и проверяю точный код",
+        "game": "Прокачиваю игру (физика, визуал и звук)",
+        "code": "Анализирую файлы/код и пишу решение",
         "logic": "Глубоко анализирую задачу",
         "chat": "Готовлю точный ответ",
     }[task_type]
@@ -849,53 +907,56 @@ if submission or upgrade_prompt:
     with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
 
+        # 1. TURBOKAFI — быстрый и умный
         if mode == "⚡ TurboKafi":
             badge = "⚡ TurboKafi"
             render_rgb_countdown(status_box, f"TurboKafi • {task_label_ru}", est_sec)
-            sys_prompt = get_dynamic_system_prompt("Ты TurboKafi — сверхбыстрый и точный ИИ.", task_type)
+            sys_prompt = get_dynamic_system_prompt("Ты TurboKafi — быстрый, точный и сообразительный ИИ.", task_type)
 
             turbo_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
             turbo_fast_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
-                thinking_config=types.ThinkingConfig(thinking_budget=512 if task_type in ("code", "game") else 0),
+                thinking_config=types.ThinkingConfig(thinking_budget=1024 if task_type in ("code", "game", "logic") else 0),
             )
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_LITE, turbo_cfg, 12 if task_type in ("game", "code") else 8),
-                    (MODEL_FAST, turbo_fast_cfg, 14 if task_type in ("game", "code") else 10),
+                    (MODEL_LITE, turbo_cfg, 14 if task_type in ("game", "code") else 9),
+                    (MODEL_FAST, turbo_fast_cfg, 16 if task_type in ("game", "code") else 11),
                 ],
                 contents,
             )
 
+        # 2. KAFI — умный универсал с глубоким разбором задач и игр
         elif mode == "☕ Kafi":
             badge = "☕ Kafi"
             render_rgb_countdown(status_box, f"Kafi • {task_label_ru}", est_sec)
-            sys_prompt = get_dynamic_system_prompt("Ты Kafi — очень умный, внимательный и точный ИИ.", task_type)
+            sys_prompt = get_dynamic_system_prompt("Ты Kafi — очень умный, внимательный и сильный ИИ.", task_type)
 
             kafi_smart_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
-                thinking_config=types.ThinkingConfig(thinking_budget=1024 if task_type != "chat" else 0),
+                thinking_config=types.ThinkingConfig(thinking_budget=2048 if task_type != "chat" else 512),
             )
             kafi_lite_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_FAST, kafi_smart_cfg, 18 if task_type in ("game", "code") else 12),
-                    (MODEL_LITE, kafi_lite_cfg, 14 if task_type in ("game", "code") else 10),
+                    (MODEL_FAST, kafi_smart_cfg, 20 if task_type in ("game", "code") else 13),
+                    (MODEL_LITE, kafi_lite_cfg, 15 if task_type in ("game", "code") else 10),
                 ],
                 contents,
             )
 
+        # 3. SPATION — эксперт с поиском Google
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
             render_rgb_countdown(status_box, f"Spation • Поиск Google + {task_label_ru.lower()}", est_sec)
-            sys_prompt = get_dynamic_system_prompt("Ты Spation — экспертный ИИ с живым поиском Google.", task_type)
+            sys_prompt = get_dynamic_system_prompt("Ты Spation — экспертный аналитический ИИ с поиском Google.", task_type)
 
             spation_search_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=2048),
+                thinking_config=types.ThinkingConfig(thinking_budget=3072),
             )
             spation_lite_search_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
@@ -905,91 +966,97 @@ if submission or upgrade_prompt:
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_FAST, spation_search_cfg, 22),
-                    (MODEL_LITE, spation_lite_search_cfg, 16),
+                    (MODEL_FAST, spation_search_cfg, 24),
+                    (MODEL_LITE, spation_lite_search_cfg, 18),
                     (MODEL_LITE, spation_backup_cfg, 14),
                 ],
                 contents,
             )
 
+        # 4. PRO SERIES — старший архитектор игр и кода
         elif mode == "👑 Pro Series":
             badge = "👑 Pro Series"
             render_rgb_countdown(status_box, f"Pro Series • {task_label_ru}", est_sec)
-            sys_prompt = get_dynamic_system_prompt("Ты Pro Series — флагманский разработчик кода, игр и сложных задач.", task_type)
+            sys_prompt = get_dynamic_system_prompt("Ты Pro Series — ведущий инженер кода, игр и сложных систем.", task_type)
 
             pro_main_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=4096),
+                thinking_config=types.ThinkingConfig(thinking_budget=6144),
             )
             pro_fast_deep_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=3072),
+                thinking_config=types.ThinkingConfig(thinking_budget=4096),
             )
             pro_lite_backup_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_PRO, pro_main_cfg, 28),
-                    (MODEL_FAST, pro_fast_deep_cfg, 24),
+                    (MODEL_PRO, pro_main_cfg, 32),
+                    (MODEL_FAST, pro_fast_deep_cfg, 26),
                     (MODEL_LITE, pro_lite_backup_cfg, 16),
                 ],
                 contents,
             )
 
+        # 5. HUPER 4.0 — максимальный интеллект + многошаговая критика и доработка
         else:
             badge = "💎 Huper 4.0"
-            render_rgb_countdown(status_box, f"Huper 4.0 • Шаг 1/2: {task_label_ru}...", est_sec)
-            sys_prompt = get_dynamic_system_prompt("Ты Huper 4.0 — самая умная флагманская нейросеть.", task_type)
+            render_rgb_countdown(status_box, f"Huper 4.0 • Шаг 1/2: Глубокий разбор и архитектура...", est_sec)
+            sys_prompt = get_dynamic_system_prompt("Ты Huper 4.0 — флагманский сверхразумный инженер и аналитик.", task_type)
 
             huper_draft_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=10240),
+                thinking_config=types.ThinkingConfig(thinking_budget=16384),
             )
             huper_fast_deep_cfg = types.GenerateContentConfig(
                 system_instruction=sys_prompt,
                 tools=[types.Tool(google_search=types.GoogleSearch())],
-                thinking_config=types.ThinkingConfig(thinking_budget=4096),
+                thinking_config=types.ThinkingConfig(thinking_budget=6144),
             )
             huper_backup_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
 
             draft_text = generate_reliable(
                 [
-                    (MODEL_PRO, huper_draft_cfg, 42),
-                    (MODEL_FAST, huper_fast_deep_cfg, 28),
+                    (MODEL_PRO, huper_draft_cfg, 45),
+                    (MODEL_FAST, huper_fast_deep_cfg, 30),
                     (MODEL_LITE, huper_backup_cfg, 18),
                 ],
                 contents,
             )
 
             if not draft_text.startswith("Сервер временно перегружен"):
-                render_rgb_countdown(status_box, "Huper 4.0 • Шаг 2/2: Перепроверяю код, логику и факты...", 12)
+                render_rgb_countdown(status_box, "Huper 4.0 • Шаг 2/2: Критический аудит и усиление ответа...", 14)
                 verify_contents = [
                     types.Content(
                         role="user",
                         parts=[
                             types.Part.from_text(
                                 text=(
-                                    f"Исходный запрос пользователя:\n{user_text}\n\n"
+                                    f"Запрос пользователя:\n{user_text or '(Файлы)'}\n"
+                                    f"Прикреплённые файлы: {', '.join(file_names) if file_names else 'нет'}\n\n"
                                     f"Черновой ответ:\n{draft_text}\n\n"
-                                    "Тщательно перепроверь черновой ответ как главный инженер: "
-                                    "исправь любые синтаксические, логические или фактические ошибки, проверь все импорты и скобки. "
-                                    "Если это игра — убедись, что она в одном ```html``` блоке, красиво выглядит и имеет рабочий звук Web Audio API. "
-                                    "Выдай ТОЛЬКО финальный идеальный ответ на русском языке, без упоминания про черновик."
+                                    "Проведи жёсткий инженерный и логический аудит черновика:\n"
+                                    "1) Найди и устрани любые скрытые баги, ошибки в логике, расчётах, импортах или скобках.\n"
+                                    "2) Сделай решение заметно глубже, умнее и качественнее.\n"
+                                    "3) Если это игра — проверь физику, управление, отсутствие ошибок в JS и наличие звука Web Audio API "
+                                    "в одном самодостаточном ```html``` блоке.\n"
+                                    "Выдай ТОЛЬКО финальный идеальный ответ на русском языке, без упоминаний про черновик."
                                 )
                             )
                         ],
                     )
                 ]
                 verify_cfg = types.GenerateContentConfig(
-                    system_instruction="Ты строгий ревизор и главный инженер Huper 4.0. Проверь всё до мелочей и выдай финальный идеальный ответ.",
-                    thinking_config=types.ThinkingConfig(thinking_budget=4096),
+                    system_instruction="Ты главный архитектор и строгий аудитор Huper 4.0. Доведи ответ до идеального качества.",
+                    thinking_config=types.ThinkingConfig(thinking_budget=8192),
                 )
                 verified_text = generate_reliable(
                     [
-                        (MODEL_FAST, verify_cfg, 28),
+                        (MODEL_PRO, verify_cfg, 34),
+                        (MODEL_FAST, verify_cfg, 26),
                         (MODEL_LITE, huper_backup_cfg, 16),
                     ],
                     verify_contents,
