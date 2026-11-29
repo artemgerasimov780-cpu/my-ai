@@ -17,7 +17,16 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# Плавный оптимизированный CSS (60 FPS без тяжёлых blur-фильтров)
+SESSIONS_DIR = ".kafi_sessions"
+os.makedirs(SESSIONS_DIR, exist_ok=True)
+
+# Удаляем старый общий файл истории, если остался
+if os.path.exists("kafi_chats_history.json"):
+    try:
+        os.remove("kafi_chats_history.json")
+    except Exception:
+        pass
+
 CUSTOM_CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -41,11 +50,12 @@ section[data-testid="stSidebar"] {
 }
 
 .block-container {
-    padding-top: 1.1rem !important;
-    padding-bottom: 2.5rem !important;
+    padding-top: 1rem !important;
+    padding-bottom: 7.5rem !important;
     max-width: 820px;
 }
 
+/* Карточки сообщений — плавные 60 FPS */
 div[data-testid="stChatMessage"] {
     background-color: #171715;
     border-radius: 16px;
@@ -53,8 +63,7 @@ div[data-testid="stChatMessage"] {
     margin-bottom: 0.8rem;
     border: 1px solid rgba(255, 255, 255, 0.07);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
-    transition: border-color 0.18s ease, transform 0.18s ease;
-    will-change: transform;
+    transition: border-color 0.18s ease;
 }
 
 div[data-testid="stChatMessage"]:hover {
@@ -115,11 +124,17 @@ div[data-testid="stDownloadButton"] button:hover {
     border-color: #00D4FF !important;
 }
 
+/* Нижняя закреплённая панель с выбором ИИ и чатом */
+div[data-testid="stBottom"] {
+    background: linear-gradient(180deg, rgba(12, 12, 11, 0) 0%, rgba(12, 12, 11, 0.96) 28%, #0C0C0B 100%) !important;
+    padding-bottom: 0.8rem !important;
+}
+
 div[data-testid="stSelectbox"] > div > div {
     background-color: #181715 !important;
     border-radius: 14px !important;
     border: 1px solid rgba(0, 212, 255, 0.35) !important;
-    min-height: 46px !important;
+    min-height: 44px !important;
     display: flex;
     align-items: center;
     color: #F5F4EF !important;
@@ -154,19 +169,25 @@ AI_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' v
 USER_AVATAR = """data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='18' fill='%2323221F'/><circle cx='32' cy='25' r='10' fill='%23D6D5CE'/><path d='M16 51 C16 41 48 41 48 51' fill='%23D6D5CE'/></svg>"""
 
 
-# Удаляем старый общий файл истории (если остался от прошлой версии), чтобы чужие не видели переписки
-if os.path.exists("kafi_chats_history.json"):
-    try:
-        os.remove("kafi_chats_history.json")
-    except Exception:
-        pass
+# Автоматический приватный ID в ссылке (?sid=...) — без пароля!
+# Чаты сохраняются на диске отдельно для каждого пользователя и не исчезают после F5.
+def get_user_session_id() -> str:
+    sid = st.query_params.get("sid", "")
+    if isinstance(sid, list):
+        sid = sid[0] if sid else ""
+    sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(sid))
+    if not sid or len(sid) < 8:
+        sid = uuid.uuid4().hex[:14]
+        st.query_params["sid"] = sid
+    return sid
 
 
-def get_vault_path(secret_code: str) -> str:
-    """Создаёт уникальный закрытый путь для истории конкретного пользователя по его секретному коду."""
-    digest = hashlib.sha256(f"kafi_private_salt::{secret_code.strip()}".encode("utf-8")).hexdigest()[:20]
-    os.makedirs(".kafi_vaults", exist_ok=True)
-    return os.path.join(".kafi_vaults", f"vault_{digest}.json")
+USER_SID = get_user_session_id()
+
+
+def get_session_file(sid: str) -> str:
+    h = hashlib.sha256(f"kafi_sid::{sid}".encode("utf-8")).hexdigest()[:20]
+    return os.path.join(SESSIONS_DIR, f"chats_{h}.json")
 
 
 def make_empty_chats() -> dict:
@@ -174,31 +195,32 @@ def make_empty_chats() -> dict:
     return {
         first_id: {
             "title": "Новый чат",
+            "pinned": False,
             "messages": [],
         }
     }
 
 
-def load_private_vault(secret_code: str) -> dict:
-    path = get_vault_path(secret_code)
+def load_user_chats(sid: str) -> dict:
+    path = get_session_file(sid)
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, dict) and data:
+                    for v in data.values():
+                        v.setdefault("pinned", False)
+                        v.setdefault("messages", [])
+                        v.setdefault("title", "Чат")
                     return data
         except Exception:
             pass
     return make_empty_chats()
 
 
-def save_private_vault():
-    """Сохраняет историю ТОЛЬКО в личный сейф текущего пользователя (если введён секретный код)."""
-    secret_code = st.session_state.get("vault_code", "")
-    if not secret_code:
-        return
+def save_user_chats():
     try:
-        path = get_vault_path(secret_code)
+        path = get_session_file(USER_SID)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(st.session_state.chats, f, ensure_ascii=False, indent=2)
     except Exception:
@@ -221,7 +243,6 @@ def get_genai_client(key: str):
 
 
 api_key = get_api_key()
-
 if not api_key:
     api_key = st.text_input("Gemini API Key", type="password")
     if not api_key:
@@ -233,24 +254,32 @@ MODEL_LITE = "gemini-3.5-flash-lite"
 MODEL_FAST = "gemini-3.5-flash"
 MODEL_PRO = "gemini-3.5-pro"
 
-# У каждого посетителя сайта — своя 100% приватная сессия. Никто не видит чужие чаты!
-if "vault_code" not in st.session_state:
-    st.session_state.vault_code = ""
-if "chats" not in st.session_state:
-    st.session_state.chats = make_empty_chats()
+if "chats" not in st.session_state or st.session_state.get("loaded_sid") != USER_SID:
+    st.session_state.chats = load_user_chats(USER_SID)
+    st.session_state.loaded_sid = USER_SID
     st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
+
 if "pending_upgrade_prompt" not in st.session_state:
     st.session_state.pending_upgrade_prompt = None
+if "game_height" not in st.session_state:
+    st.session_state.game_height = 560
 
 
 def create_new_chat():
     new_id = str(uuid.uuid4())[:8]
     st.session_state.chats[new_id] = {
         "title": "Новый чат",
+        "pinned": False,
         "messages": [],
     }
     st.session_state.active_chat_id = new_id
-    save_private_vault()
+    save_user_chats()
+
+
+def toggle_pin_chat(chat_id: str):
+    if chat_id in st.session_state.chats:
+        st.session_state.chats[chat_id]["pinned"] = not st.session_state.chats[chat_id].get("pinned", False)
+        save_user_chats()
 
 
 def delete_chat(chat_id: str):
@@ -260,51 +289,68 @@ def delete_chat(chat_id: str):
         create_new_chat()
     elif st.session_state.active_chat_id == chat_id:
         st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
-    save_private_vault()
+    save_user_chats()
 
 
+# Боковая панель: сверху Админ-панель и кнопка нового чата, СНИЗУ список чатов (с закреплением 📌)
 with st.sidebar:
     if st.button("＋ Новый чат", use_container_width=True, type="primary"):
         create_new_chat()
         st.rerun()
 
-    st.markdown("---")
-    with st.expander("🔒 Личный сейф истории", expanded=not bool(st.session_state.vault_code)):
-        if st.session_state.vault_code:
-            st.success("Сейф открыт — историю видишь только ты")
-            if st.button("🔒 Закрыть сейф", use_container_width=True):
-                st.session_state.vault_code = ""
-                st.session_state.chats = make_empty_chats()
-                st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
-                st.rerun()
-        else:
-            st.caption("Придумай свой секретный код (ПИН/слово), чтобы сохранять чаты и игры только для себя. Другие их не увидят.")
-            entered_code = st.text_input("Секретный код", type="password", placeholder="Например: mysecret777")
-            if st.button("🔓 Войти в свой сейф", use_container_width=True):
-                if entered_code.strip():
-                    st.session_state.vault_code = entered_code.strip()
-                    st.session_state.chats = load_private_vault(st.session_state.vault_code)
-                    st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
-                    st.rerun()
+    with st.expander("⚙️ Админ-панель", expanded=False):
+        total_files = len([f for f in os.listdir(SESSIONS_DIR) if f.endswith(".json")])
+        total_msgs_here = sum(len(c["messages"]) for c in st.session_state.chats.values())
+        st.caption(f"Активных приватных сессий: **{total_files}**")
+        st.caption(f"Сообщений в твоих чатах: **{total_msgs_here}**")
+        st.session_state.game_height = st.slider(
+            "Высота окна игры (px)",
+            min_value=420,
+            max_value=760,
+            value=st.session_state.game_height,
+            step=20,
+        )
+        if st.button("🗑️ Очистить все мои чаты", use_container_width=True):
+            st.session_state.chats = make_empty_chats()
+            st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
+            save_user_chats()
+            st.rerun()
 
+    st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
     st.markdown("---")
-    st.caption("Твои чаты (приватно)")
-    chat_ids = list(st.session_state.chats.keys())[::-1]
-    for cid in chat_ids:
+    st.caption("📌 Закреплённые и твои чаты")
+
+    # Сначала закреплённые чаты, потом остальные (от новых к старым)
+    all_ids = list(st.session_state.chats.keys())[::-1]
+    pinned_ids = [cid for cid in all_ids if st.session_state.chats[cid].get("pinned", False)]
+    regular_ids = [cid for cid in all_ids if not st.session_state.chats[cid].get("pinned", False)]
+    ordered_ids = pinned_ids + regular_ids
+
+    for cid in ordered_ids:
         chat_info = st.session_state.chats[cid]
         is_active = cid == st.session_state.active_chat_id
-        c_open, c_del = st.columns([5, 1])
+        is_pinned = chat_info.get("pinned", False)
+        c_open, c_pin, c_del = st.columns([4.4, 1, 1])
         with c_open:
-            label = f"● {chat_info['title']}" if is_active else chat_info["title"]
+            prefix = "📌 " if is_pinned else ("● " if is_active else "")
+            label = f"{prefix}{chat_info['title']}"
             if st.button(label, key=f"open_{cid}", use_container_width=True):
                 st.session_state.active_chat_id = cid
                 st.rerun()
+        with c_pin:
+            pin_icon = "📍" if is_pinned else "📌"
+            if st.button(pin_icon, key=f"pin_{cid}", help="Закрепить / открепить чат"):
+                toggle_pin_chat(cid)
+                st.rerun()
         with c_del:
-            if st.button("✕", key=f"del_{cid}"):
+            if st.button("✕", key=f"del_{cid}", help="Удалить чат"):
                 delete_chat(cid)
                 st.rerun()
 
 active_id = st.session_state.active_chat_id
+if active_id not in st.session_state.chats:
+    active_id = list(st.session_state.chats.keys())[-1]
+    st.session_state.active_chat_id = active_id
 current_chat = st.session_state.chats[active_id]
 
 
@@ -324,7 +370,6 @@ def detect_task_type(text: str) -> str:
 
 
 def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
-    """Умный системный промпт с высокой планкой качества графики, звука и логики."""
     common = (
         "Отвечай на русском языке умно, точно и без воды. "
         "Всегда рассуждай глубоко, проверяй свои выводы и давай лучший практический результат."
@@ -335,31 +380,27 @@ def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
             "РЕЖИМ ТОП-ГЕЙМДЕВ СТУДИИ (УРОВЕНЬ AAA ИНДИ-ИГРЫ): "
             "Создай потрясающую, красивую, живую браузерную игру в ОДНОМ самодостаточном блоке ```html ... ``` "
             "(весь HTML, CSS и JS внутри, без битых внешних ссылок). "
-            "СТРОГИЕ ПРАВИЛА ВИЗУАЛА (ЧТОБЫ НЕ БЫЛО УРОДЛИВЫХ ПРИМИТИВОВ): "
+            "СТРОГИЕ ПРАВИЛА ВИЗУАЛА: "
             "1) НИКОГДА не делай уродливых персонажей из голых 3D-шаров, острых треугольников-ушей или торчащих палок-волосков! "
-            "Вместо примитивного Three.js для животных и персонажей (например, «погладь кота») используй ВЫСОКОДЕТАЛИЗИРОВАННЫЙ "
-            "2.5D HTML5 Canvas с мягкими многослойными градиентами, пушистым контуром шерсти, объёмными тенями, "
-            "выразительными стеклянными глазами с бликами (зрачки плавно следят за курсором и расширяются от радости), "
-            "морганием, прищуриванием в счастливые дуги (^ ^) при поглаживании, мягкими полосками на лбу, розовым носиком, "
-            "усами, шевелящимися ушками, виляющим пушистым хвостом, дыханием грудной клетки и уютным фоном (подушка, тёплая лампа, пылинки в свете). "
-            "2) ДОБАВЬ ИНТЕРАКТИВНЫЕ ИГРУШКИ И ФИШКИ: кнопки снизу — «✋ Гладить», «🐟 Покормить рыбкой», «🔴 Лазерная указка» (кот следит и тянется лапкой), "
-            "«🧶 Клубок», шкалу настроения и уровня любви, счётчик мурлыканья, красивые частицы (сердечки, золотые искорки, нотки). "
-            "3) РЕАЛИСТИЧНЫЙ ЗВУК НА WEB AUDIO API: запускается по первому клику, есть кнопка Вкл/Выкл звука. "
-            "Синтезируй мягкое реалистичное мурлыканье (низкочастотный тёплый фильтр 26 Гц с плавным вдохом/выдохом при глажке), "
-            "нежное «мяу» при нажатии на нос/ушки, хруст корма и мягкие звуки интерфейса. "
-            "4) 60 FPS, поддержка мыши и сенсорного экрана телефона, без единой ошибки в консоли."
+            "Для животных и персонажей (например, «погладь кота») используй ВЫСОКОДЕТАЛИЗИРОВАННЫЙ 2.5D HTML5 Canvas "
+            "с мягкими многослойными градиентами, пушистым контуром шерсти, объёмными тенями, выразительными глазами с бликами "
+            "(зрачки следят за курсором и жмурятся ^ ^ при глажке), морганием, полосками на лбу, розовым носиком, усами, "
+            "шевелящимися ушками, виляющим хвостом, дыханием и уютным фоном. "
+            "2) ИНТЕРАКТИВ: кнопки снизу — «✋ Гладить», «🐟 Покормить», «🔴 Лазер», «🧶 Клубок», шкала настроения, частицы (сердечки, искорки). "
+            "3) РЕАЛИСТИЧНЫЙ ЗВУК НА WEB AUDIO API: запускается по первому клику, кнопка Вкл/Выкл звука, тёплое мурлыканье 26 Гц, "
+            "нежное «мяу», звуки кликов и игрушек. 60 FPS, мышь и телефон, без ошибок."
         )
     elif task_type == "code":
         return (
             f"{base_role} {common} "
             "РЕЖИМ ГЛАВНОГО АРХИТЕКТОРА: Пиши чистый, современный, полностью рабочий и оптимизированный код "
-            "без заглушек в блоках ```язык ... ```. Всегда проверяй импорты, обработку ошибок и крайние случаи."
+            "без заглушек в блоках ```язык ... ```. Всегда проверяй импорты и синтаксис."
         )
     elif task_type == "logic":
         return (
             f"{base_role} {common} "
             "РЕЖИМ ЭКСПЕРТА-АНАЛИТИКА: Раскладывай задачу шаг за шагом, проверяй расчёты и факты, "
-            "указывай скрытые нюансы и давай чёткий структурированный ответ."
+            "давай чёткий структурированный ответ."
         )
     return f"{base_role} {common}"
 
@@ -421,9 +462,8 @@ def render_message_content(text: str, msg_key: str, is_latest: bool = False):
             if is_playable_html(lang, code_body):
                 has_game = True
                 with st.expander(f"🎮 Играть со звуком прямо в чате ({filename})", expanded=is_latest):
-                    components.html(code_body, height=560, scrolling=False)
+                    components.html(code_body, height=st.session_state.game_height, scrolling=False)
 
-    # Умная кнопка быстрого апгрейда прямо под последним ответом ИИ
     if is_latest and not text.startswith("Сервер временно перегружен"):
         btn_label = "✨ Сделать игру ещё красивее и реалистичнее" if has_game else "🧠 Углубить и улучшить ответ"
         if st.button(btn_label, key=f"upgrade_{msg_key}"):
@@ -441,13 +481,13 @@ def render_message_content(text: str, msg_key: str, is_latest: bool = False):
 
 def estimate_smart_seconds(selected_mode: str, text: str, files_count: int, task_type: str) -> int:
     words = len(text.split())
-    task_bonus = {"game": 10, "code": 5, "logic": 3, "chat": 0}.get(task_type, 0)
+    task_bonus = {"game": 9, "code": 5, "logic": 3, "chat": 0}.get(task_type, 0)
 
     if selected_mode == "⚡ TurboKafi":
         base = 2 + (1 if task_type in ("game", "code") else 0)
         return min(base + (words // 30) + (files_count * 2), 8)
     elif selected_mode == "☕ Kafi":
-        return min(max(3 + task_bonus + (words // 20) + (files_count * 3), 3), 16)
+        return min(max(3 + task_bonus + (words // 20) + (files_count * 3), 3), 15)
     elif selected_mode == "🌌 Spation":
         return min(7 + task_bonus + (words // 15) + (files_count * 4), 26)
     elif selected_mode == "👑 Pro Series":
@@ -569,17 +609,15 @@ def build_conversation_contents(history: list[dict], current_text: str, uploaded
 
 
 def call_with_timeout(model_name: str, contents: list, cfg: types.GenerateContentConfig | None, timeout_sec: int = 24) -> str:
-    def _run():
-        resp = client.models.generate_content(
-            model=model_name,
-            contents=contents,
-            config=cfg,
-        )
-        return resp.text or ""
-
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
-        future = executor.submit(_run)
+    """Настоящий неблокирующий таймаут — не зависает, если сервер Google тормозит."""
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(
+        lambda: (client.models.generate_content(model=model_name, contents=contents, config=cfg).text or "")
+    )
+    try:
         return future.result(timeout=timeout_sec)
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
 
 
 def generate_reliable(
@@ -595,11 +633,11 @@ def generate_reliable(
                     return text
             except Exception as e:
                 last_err = e
-                time.sleep(0.25)
+                time.sleep(0.2)
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
-# Отрисовка приватной истории чата
+# Отрисовка сообщений текущего чата
 total_msgs = len(current_chat["messages"])
 for idx, msg in enumerate(current_chat["messages"]):
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
@@ -615,23 +653,23 @@ for idx, msg in enumerate(current_chat["messages"]):
         else:
             st.markdown(msg["content"])
 
-# Панель ввода: СЛЕВА выбор ИИ, СПРАВА кнопка фото/файлов (+) и текст
-col_mode, col_input = st.columns([1.8, 5.2], vertical_alignment="bottom")
-with col_mode:
-    mode = st.selectbox(
-        "ИИ",
-        ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series", "💎 Huper 4.0"],
-        index=0,
-        label_visibility="collapsed",
-        key="ai_mode_selector",
-    )
-with col_input:
-    submission = st.chat_input(
-        "Сообщение, попроси игру со звуком или прикрепи фото/файл...",
-        accept_file="multiple",
-    )
+# Жёстко закреплённая нижняя панель (выбор ИИ слева + поле ввода и фото справа)
+with st._bottom:
+    col_mode, col_input = st.columns([1.8, 5.2], vertical_alignment="bottom")
+    with col_mode:
+        mode = st.selectbox(
+            "ИИ",
+            ["⚡ TurboKafi", "☕ Kafi", "🌌 Spation", "👑 Pro Series", "💎 Huper 4.0"],
+            index=0,
+            label_visibility="collapsed",
+            key="ai_mode_selector",
+        )
+    with col_input:
+        submission = st.chat_input(
+            "Сообщение, попроси игру со звуком или прикрепи фото/файл...",
+            accept_file="multiple",
+        )
 
-# Поддержка кнопки быстрого улучшения ответа/игры
 upgrade_prompt = st.session_state.pending_upgrade_prompt
 if upgrade_prompt:
     st.session_state.pending_upgrade_prompt = None
@@ -671,7 +709,7 @@ if submission or upgrade_prompt:
             "files": file_names,
         }
     )
-    save_private_vault()
+    save_user_chats()
 
     task_label_ru = {
         "game": "Создаю красивую игру со звуком и анимацией",
@@ -685,16 +723,14 @@ if submission or upgrade_prompt:
     with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
 
+        # 1. TURBOKAFI — мгновенный
         if mode == "⚡ TurboKafi":
             badge = "⚡ TurboKafi"
             render_rgb_countdown(status_box, f"TurboKafi • {task_label_ru}", est_sec)
             sys_prompt = get_dynamic_system_prompt("Ты TurboKafi — мгновенный ИИ.", task_type)
 
             turbo_lite_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
-            turbo_fast_cfg = types.GenerateContentConfig(
-                system_instruction=sys_prompt,
-                thinking_config=types.ThinkingConfig(thinking_budget=0),
-            )
+            turbo_fast_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
 
             answer_text = generate_reliable(
                 [
@@ -704,25 +740,23 @@ if submission or upgrade_prompt:
                 contents,
             )
 
+        # 2. KAFI — починен: стартует с надёжного MODEL_LITE без конфликтующих параметров, мгновенный фоллбэк на MODEL_FAST
         elif mode == "☕ Kafi":
             badge = "☕ Kafi"
             render_rgb_countdown(status_box, f"Kafi • {task_label_ru}", est_sec)
             sys_prompt = get_dynamic_system_prompt("Ты Kafi — умный и дружелюбный ИИ.", task_type)
 
-            kafi_lite_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
-            kafi_fast_cfg = types.GenerateContentConfig(
-                system_instruction=sys_prompt,
-                thinking_config=types.ThinkingConfig(thinking_budget=512 if task_type in ("game", "code") else 0),
-            )
+            kafi_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
 
             answer_text = generate_reliable(
                 [
-                    (MODEL_FAST, kafi_fast_cfg, 16 if task_type == "game" else 10),
-                    (MODEL_LITE, kafi_lite_cfg, 14 if task_type == "game" else 9),
+                    (MODEL_LITE, kafi_cfg, 14 if task_type == "game" else 9),
+                    (MODEL_FAST, kafi_cfg, 16 if task_type == "game" else 11),
                 ],
                 contents,
             )
 
+        # 3. SPATION — поиск Google
         elif mode == "🌌 Spation":
             badge = "🌌 Spation"
             render_rgb_countdown(status_box, f"Spation • Поиск Google + {task_label_ru.lower()}", est_sec)
@@ -744,6 +778,7 @@ if submission or upgrade_prompt:
                 contents,
             )
 
+        # 4. PRO SERIES
         elif mode == "👑 Pro Series":
             badge = "👑 Pro Series"
             render_rgb_countdown(status_box, f"Pro Series • {task_label_ru}", est_sec)
@@ -770,7 +805,8 @@ if submission or upgrade_prompt:
                 contents,
             )
 
-        else:  # 💎 Huper 4.0
+        # 5. HUPER 4.0 — глубокий анализ + 2-этапная перепроверка
+        else:
             badge = "💎 Huper 4.0"
             render_rgb_countdown(status_box, f"Huper 4.0 • Шаг 1/2: {task_label_ru}...", est_sec)
             sys_prompt = get_dynamic_system_prompt("Ты Huper 4.0 — самая умная флагманская нейросеть.", task_type)
@@ -848,5 +884,5 @@ if submission or upgrade_prompt:
             "elapsed": elapsed_sec,
         }
     )
-    save_private_vault()
+    save_user_chats()
     st.rerun()
