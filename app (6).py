@@ -561,13 +561,25 @@ div[data-testid="stChatInput"]:focus-within {
     border-color: rgba(192, 132, 252, 0.85) !important;
 }
 
-/* Оптимизация под мобильные экраны (телефоны) и планшеты */
+/* Полная адаптация под телефоны, планшеты и ПК — чтобы чат и плашки не обрезались */
+div[data-testid="stChatMessage"] [data-testid="stChatMessageContent"] {
+    min-width: 0 !important;
+    width: 100% !important;
+    overflow-wrap: break-word !important;
+}
+
+div[data-testid="stChatMessage"] iframe {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: block !important;
+}
+
 @media (max-width: 768px) {
     .block-container {
-        padding-top: 0.65rem !important;
-        padding-left: 0.65rem !important;
-        padding-right: 0.65rem !important;
-        padding-bottom: 8.5rem !important;
+        padding-top: 2.6rem !important;
+        padding-left: 0.55rem !important;
+        padding-right: 0.55rem !important;
+        padding-bottom: 9.2rem !important;
         max-width: 100% !important;
     }
 
@@ -582,46 +594,76 @@ div[data-testid="stChatInput"]:focus-within {
     }
 
     .kafi-center-orb-wrap {
-        width: 280px !important;
-        height: 280px !important;
-        opacity: 0.32 !important;
+        width: 260px !important;
+        height: 260px !important;
+        opacity: 0.28 !important;
     }
 
     .kafi-center-sphere {
-        width: 120px !important;
-        height: 120px !important;
+        width: 112px !important;
+        height: 112px !important;
     }
 
     .kafi-scribble-inner {
-        width: 145px !important;
-        height: 145px !important;
+        width: 136px !important;
+        height: 136px !important;
     }
 
     .kafi-scribble-outer {
-        width: 270px !important;
-        height: 270px !important;
+        width: 252px !important;
+        height: 252px !important;
     }
 
     .kafi-screen-frame {
-        inset: 4px !important;
+        inset: 3px !important;
         border-radius: 12px !important;
     }
 
     div[data-testid="stChatMessage"] {
-        padding: 0.72rem 0.85rem !important;
+        padding: 0.65rem 0.72rem !important;
         border-radius: 14px !important;
-        margin-bottom: 0.6rem !important;
+        margin-bottom: 0.55rem !important;
+        gap: 0.55rem !important;
+    }
+
+    div[data-testid="stChatMessage"] [data-testid="stChatMessageAvatarUser"],
+    div[data-testid="stChatMessage"] [data-testid="stChatMessageAvatarAssistant"] {
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+    }
+
+    div[data-testid="stChatMessage"] p,
+    div[data-testid="stChatMessage"] li {
+        font-size: 0.92rem !important;
+        line-height: 1.45 !important;
+    }
+
+    pre {
+        padding: 0.65rem !important;
+        font-size: 0.78rem !important;
+        overflow-x: auto !important;
     }
 
     div[data-testid="stBottom"] {
-        padding-left: 0.5rem !important;
-        padding-right: 0.5rem !important;
-        padding-bottom: 0.55rem !important;
+        padding-left: 0.45rem !important;
+        padding-right: 0.45rem !important;
+        padding-bottom: 0.45rem !important;
+    }
+
+    div[data-testid="stBottom"] [data-testid="stHorizontalBlock"] {
+        gap: 0.35rem !important;
     }
 
     div[data-testid="stSelectbox"] > div > div {
-        min-height: 40px !important;
-        font-size: 0.84rem !important;
+        min-height: 38px !important;
+        font-size: 0.82rem !important;
+        padding-left: 0.45rem !important;
+        padding-right: 0.45rem !important;
+    }
+
+    div[data-testid="stChatInput"] textarea {
+        font-size: 0.9rem !important;
     }
 }
 </style>
@@ -1070,50 +1112,85 @@ def estimate_smart_seconds(selected_mode: str, text: str, files_count: int, task
 
 def render_rgb_countdown(placeholder: Any, label: str, estimated_seconds: int) -> None:
     html_code = f"""
-    <div style="
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        border-radius: 14px;
-        padding: 2px;
-        background: linear-gradient(90deg, #f97316, #a855f7, #ec4899, #f97316);
-        background-size: 250% 250%;
-        animation: kafiRgbFlow 3s linear infinite;
-        box-sizing: border-box;
-    ">
-        <div style="
-            background-color: #161124;
+    <!DOCTYPE html>
+    <html>
+    <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+        body {{
+            background: transparent;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow: hidden;
+        }}
+        .kafi-wrap {{
+            width: 100%;
             border-radius: 12px;
-            padding: 10px 14px;
+            padding: 1.5px;
+            background: linear-gradient(90deg, #f97316, #a855f7, #ec4899, #f97316);
+            background-size: 250% 250%;
+            animation: kafiRgbFlow 3s linear infinite;
+        }}
+        .kafi-inner {{
+            background-color: #161124;
+            border-radius: 10.5px;
+            padding: 8px 11px;
             color: #F4F3EF;
             display: flex;
             align-items: center;
             justify-content: space-between;
-        ">
-            <div style="display: flex; align-items: center; gap: 9px;">
-                <span style="
-                    display: inline-block;
-                    width: 8px;
-                    height: 8px;
-                    border-radius: 50%;
-                    background-color: #f97316;
-                    animation: kafiPulseDot 1s infinite;
-                "></span>
-                <span style="font-size: 13.5px; font-weight: 500; color: #ECEBE6;">{label}</span>
-            </div>
-            <div style="
-                font-size: 13px;
-                font-weight: 700;
-                color: #FDBA74;
-                background: rgba(168, 85, 247, 0.18);
-                border: 1px solid rgba(249, 115, 22, 0.42);
-                border-radius: 999px;
-                padding: 2px 11px;
-                min-width: 124px;
-                text-align: center;
-                font-variant-numeric: tabular-nums;
-            " id="kafi-timer-badge">Нужно ~{estimated_seconds} сек</div>
-        </div>
-    </div>
-    <style>
+            gap: 8px;
+            min-height: 44px;
+        }}
+        .kafi-left {{
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            flex: 1 1 auto;
+        }}
+        .kafi-dot {{
+            flex-shrink: 0;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: #f97316;
+            animation: kafiPulseDot 1s infinite;
+        }}
+        .kafi-label {{
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #ECEBE6;
+            line-height: 1.25;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }}
+        .kafi-badge {{
+            flex-shrink: 0;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #FDBA74;
+            background: rgba(168, 85, 247, 0.20);
+            border: 1px solid rgba(249, 115, 22, 0.45);
+            border-radius: 999px;
+            padding: 3px 9px;
+            white-space: nowrap;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }}
+        @media (max-width: 480px) {{
+            .kafi-inner {{
+                padding: 7px 9px;
+                gap: 6px;
+            }}
+            .kafi-label {{
+                font-size: 11.5px;
+            }}
+            .kafi-badge {{
+                font-size: 11px;
+                padding: 2px 7px;
+            }}
+        }}
         @keyframes kafiRgbFlow {{
             0% {{ background-position: 0% 50%; }}
             50% {{ background-position: 100% 50%; }}
@@ -1125,23 +1202,36 @@ def render_rgb_countdown(placeholder: Any, label: str, estimated_seconds: int) -
             100% {{ opacity: 1; }}
         }}
     </style>
+    </head>
+    <body>
+    <div class="kafi-wrap">
+        <div class="kafi-inner">
+            <div class="kafi-left">
+                <span class="kafi-dot"></span>
+                <span class="kafi-label">{label}</span>
+            </div>
+            <div class="kafi-badge" id="kafi-timer-badge">~{estimated_seconds} сек</div>
+        </div>
+    </div>
     <script>
         let left = {estimated_seconds};
         let elapsed = 0;
         const badge = document.getElementById("kafi-timer-badge");
-        const interval = setInterval(() => {{
+        setInterval(() => {{
             elapsed += 1;
             left -= 1;
             if (left > 0) {{
-                badge.textContent = "Нужно ~" + left + " сек";
+                badge.textContent = "~" + left + " сек";
             }} else {{
-                badge.textContent = "Думаю " + elapsed + " сек...";
+                badge.textContent = elapsed + " сек...";
             }}
         }}, 1000);
     </script>
+    </body>
+    </html>
     """
     with placeholder:
-        components.html(html_code, height=58)
+        components.html(html_code, height=64)
 
 
 def build_conversation_contents(history: list[dict[str, Any]], current_text: str, uploaded_files: list[Any]) -> list[types.Content]:
