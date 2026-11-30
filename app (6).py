@@ -562,67 +562,7 @@ div[data-testid="stChatInput"]:focus-within {
 }
 </style>
 
-<div class="kafi-decor-layer">
-    <div class="kafi-orb-purple"></div>
-    <div class="kafi-orb-orange"></div>
-    <div class="kafi-stars"></div>
-    <div class="kafi-grid-overlay"></div>
-
-    <!-- Центральный шар с крутящимися каракулями внутри и снаружи -->
-    <div class="kafi-center-orb-wrap">
-        <div class="kafi-center-sphere"></div>
-
-        <!-- Внутренние крутящиеся каракули и линии -->
-        <svg class="kafi-scribble-inner" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#FDBA74"/>
-                    <stop offset="50%" stop-color="#C084FC"/>
-                    <stop offset="100%" stop-color="#F97316"/>
-                </linearGradient>
-            </defs>
-            <circle cx="110" cy="110" r="82" stroke="url(#kafiInnerGrad)" stroke-width="1.4" stroke-dasharray="10 8 3 8" opacity="0.85"/>
-            <path d="M58 110 C68 72, 102 62, 126 84 C148 104, 134 148, 98 144 C70 140, 76 96, 110 92 C136 88, 152 118, 126 134" stroke="url(#kafiInnerGrad)" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
-            <path d="M84 62 Q110 42 138 66 T158 118 T112 162 T62 126 T84 62" stroke="#FDBA74" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.75"/>
-            <path d="M92 108 L104 94 L114 118 L128 100 L134 114" stroke="#F3E8FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
-            <circle cx="110" cy="28" r="3" fill="#FDBA74"/>
-            <circle cx="192" cy="110" r="2.5" fill="#C084FC"/>
-            <circle cx="110" cy="192" r="3" fill="#F97316"/>
-            <circle cx="28" cy="110" r="2.5" fill="#E9D5FF"/>
-        </svg>
-
-        <!-- Внешние крутящиеся каракули, орбиты и символы -->
-        <svg class="kafi-scribble-outer" viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="420" y2="420" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stop-color="#A855F7"/>
-                    <stop offset="50%" stop-color="#F97316"/>
-                    <stop offset="100%" stop-color="#EC4899"/>
-                </linearGradient>
-            </defs>
-            <circle cx="210" cy="210" r="146" stroke="url(#kafiOuterGrad)" stroke-width="1.5" stroke-dasharray="22 12 6 12" opacity="0.75"/>
-            <circle cx="210" cy="210" r="184" stroke="url(#kafiOuterGrad)" stroke-width="1.2" stroke-dasharray="4 10" opacity="0.65"/>
-            <path d="M210 34 C265 38, 308 66, 336 106 C352 128, 326 146, 344 170 C362 194, 386 196, 382 230" stroke="#F97316" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
-            <path d="M210 386 C150 382, 108 352, 82 310 C68 286, 92 268, 74 242 C56 218, 36 214, 42 180" stroke="#C084FC" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
-            <path d="M122 86 Q150 56 176 74 T234 54 T294 84" stroke="#FDBA74" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
-            <path d="M126 334 Q158 362 188 344 T248 364 T302 332" stroke="#E879F9" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
-            <path d="M56 146 C42 168, 66 184, 52 210 C38 236, 66 254, 54 274" stroke="#F97316" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
-            <path d="M364 146 C378 168, 354 184, 368 210 C382 236, 354 254, 366 274" stroke="#A855F7" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
-            <circle cx="210" cy="26" r="3.5" fill="#F97316"/>
-            <circle cx="394" cy="210" r="3.5" fill="#C084FC"/>
-            <circle cx="210" cy="394" r="3.5" fill="#FDBA74"/>
-            <circle cx="26" cy="210" r="3.5" fill="#A855F7"/>
-        </svg>
-    </div>
-</div>
-
-<!-- Обводка по краям экрана -->
-<div class="kafi-screen-frame">
-    <div class="kafi-corner kafi-corner-tl"></div>
-    <div class="kafi-corner kafi-corner-tr"></div>
-    <div class="kafi-corner kafi-corner-bl"></div>
-    <div class="kafi-corner kafi-corner-br"></div>
-</div>
+<div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-stars"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-center-sphere"></div><svg class="kafi-scribble-inner" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="110" cy="110" r="82" stroke="url(#kafiInnerGrad)" stroke-width="1.4" stroke-dasharray="10 8 3 8" opacity="0.85"/><path d="M58 110 C68 72, 102 62, 126 84 C148 104, 134 148, 98 144 C70 140, 76 96, 110 92 C136 88, 152 118, 126 134" stroke="url(#kafiInnerGrad)" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/><path d="M84 62 Q110 42 138 66 T158 118 T112 162 T62 126 T84 62" stroke="#FDBA74" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.75"/><path d="M92 108 L104 94 L114 118 L128 100 L134 114" stroke="#F3E8FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/><circle cx="110" cy="28" r="3" fill="#FDBA74"/><circle cx="192" cy="110" r="2.5" fill="#C084FC"/><circle cx="110" cy="192" r="3" fill="#F97316"/><circle cx="28" cy="110" r="2.5" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="420" y2="420" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="210" cy="210" r="146" stroke="url(#kafiOuterGrad)" stroke-width="1.5" stroke-dasharray="22 12 6 12" opacity="0.75"/><circle cx="210" cy="210" r="184" stroke="url(#kafiOuterGrad)" stroke-width="1.2" stroke-dasharray="4 10" opacity="0.65"/><path d="M210 34 C265 38, 308 66, 336 106 C352 128, 326 146, 344 170 C362 194, 386 196, 382 230" stroke="#F97316" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/><path d="M210 386 C150 382, 108 352, 82 310 C68 286, 92 268, 74 242 C56 218, 36 214, 42 180" stroke="#C084FC" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/><path d="M122 86 Q150 56 176 74 T234 54 T294 84" stroke="#FDBA74" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/><path d="M126 334 Q158 362 188 344 T248 364 T302 332" stroke="#E879F9" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/><path d="M56 146 C42 168, 66 184, 52 210 C38 236, 66 254, 54 274" stroke="#F97316" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/><path d="M364 146 C378 168, 354 184, 368 210 C382 236, 354 254, 366 274" stroke="#A855F7" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/><circle cx="210" cy="26" r="3.5" fill="#F97316"/><circle cx="394" cy="210" r="3.5" fill="#C084FC"/><circle cx="210" cy="394" r="3.5" fill="#FDBA74"/><circle cx="26" cy="210" r="3.5" fill="#A855F7"/></svg></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
 """
 
 
