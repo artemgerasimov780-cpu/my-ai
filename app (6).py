@@ -19,7 +19,7 @@ st.set_page_config(
     page_title="Kafi Studio",
     page_icon="✦",
     layout="centered",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 SESSIONS_DIR = ".kafi_user_sessions"
@@ -560,6 +560,70 @@ div[data-testid="stChatInput"] {
 div[data-testid="stChatInput"]:focus-within {
     border-color: rgba(192, 132, 252, 0.85) !important;
 }
+
+/* Оптимизация под мобильные экраны (телефоны) и планшеты */
+@media (max-width: 768px) {
+    .block-container {
+        padding-top: 0.65rem !important;
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+        padding-bottom: 8.5rem !important;
+        max-width: 100% !important;
+    }
+
+    section[data-testid="stSidebar"] {
+        width: 84vw !important;
+        max-width: 310px !important;
+    }
+
+    .kafi-sidebar-spacer {
+        height: 4vh !important;
+        min-height: 16px !important;
+    }
+
+    .kafi-center-orb-wrap {
+        width: 280px !important;
+        height: 280px !important;
+        opacity: 0.32 !important;
+    }
+
+    .kafi-center-sphere {
+        width: 120px !important;
+        height: 120px !important;
+    }
+
+    .kafi-scribble-inner {
+        width: 145px !important;
+        height: 145px !important;
+    }
+
+    .kafi-scribble-outer {
+        width: 270px !important;
+        height: 270px !important;
+    }
+
+    .kafi-screen-frame {
+        inset: 4px !important;
+        border-radius: 12px !important;
+    }
+
+    div[data-testid="stChatMessage"] {
+        padding: 0.72rem 0.85rem !important;
+        border-radius: 14px !important;
+        margin-bottom: 0.6rem !important;
+    }
+
+    div[data-testid="stBottom"] {
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        padding-bottom: 0.55rem !important;
+    }
+
+    div[data-testid="stSelectbox"] > div > div {
+        min-height: 40px !important;
+        font-size: 0.84rem !important;
+    }
+}
 </style>
 
 <div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-stars"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-center-sphere"></div><svg class="kafi-scribble-inner" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="110" cy="110" r="82" stroke="url(#kafiInnerGrad)" stroke-width="1.4" stroke-dasharray="10 8 3 8" opacity="0.85"/><path d="M58 110 C68 72, 102 62, 126 84 C148 104, 134 148, 98 144 C70 140, 76 96, 110 92 C136 88, 152 118, 126 134" stroke="url(#kafiInnerGrad)" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/><path d="M84 62 Q110 42 138 66 T158 118 T112 162 T62 126 T84 62" stroke="#FDBA74" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.75"/><path d="M92 108 L104 94 L114 118 L128 100 L134 114" stroke="#F3E8FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/><circle cx="110" cy="28" r="3" fill="#FDBA74"/><circle cx="192" cy="110" r="2.5" fill="#C084FC"/><circle cx="110" cy="192" r="3" fill="#F97316"/><circle cx="28" cy="110" r="2.5" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="420" y2="420" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="210" cy="210" r="146" stroke="url(#kafiOuterGrad)" stroke-width="1.5" stroke-dasharray="22 12 6 12" opacity="0.75"/><circle cx="210" cy="210" r="184" stroke="url(#kafiOuterGrad)" stroke-width="1.2" stroke-dasharray="4 10" opacity="0.65"/><path d="M210 34 C265 38, 308 66, 336 106 C352 128, 326 146, 344 170 C362 194, 386 196, 382 230" stroke="#F97316" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/><path d="M210 386 C150 382, 108 352, 82 310 C68 286, 92 268, 74 242 C56 218, 36 214, 42 180" stroke="#C084FC" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/><path d="M122 86 Q150 56 176 74 T234 54 T294 84" stroke="#FDBA74" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/><path d="M126 334 Q158 362 188 344 T248 364 T302 332" stroke="#E879F9" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/><path d="M56 146 C42 168, 66 184, 52 210 C38 236, 66 254, 54 274" stroke="#F97316" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/><path d="M364 146 C378 168, 354 184, 368 210 C382 236, 354 254, 366 274" stroke="#A855F7" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/><circle cx="210" cy="26" r="3.5" fill="#F97316"/><circle cx="394" cy="210" r="3.5" fill="#C084FC"/><circle cx="210" cy="394" r="3.5" fill="#FDBA74"/><circle cx="26" cy="210" r="3.5" fill="#A855F7"/></svg></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
@@ -804,11 +868,11 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    if st.button("✏️  Новый чат", use_container_width=True, key="btn_new_chat"):
+    st.markdown('<div class="kafi-sidebar-spacer"></div>', unsafe_allow_html=True)
+    if st.button("➕  Создать новый чат", use_container_width=True, key="btn_new_chat"):
         create_new_chat()
         st.rerun()
 
-    st.markdown('<div class="kafi-sidebar-spacer"></div>', unsafe_allow_html=True)
     st.markdown('<div class="kafi-sidebar-section">Сохранённые чаты</div>', unsafe_allow_html=True)
     search_query = st.text_input(
         "Поиск по чатам",
@@ -817,10 +881,13 @@ with st.sidebar:
         key="sidebar_search",
     ).strip().lower()
 
-    # Новые сверху, старые снизу (закреплённые всегда в самом верху)
+    # Новые сверху, старые снизу (пустой стартовый чат не дублируется в списке, если есть другие чаты)
     all_ids = list(st.session_state.chats.keys())[::-1]
-    pinned_ids = [cid for cid in all_ids if st.session_state.chats[cid].get("pinned", False)]
-    regular_ids = [cid for cid in all_ids if not st.session_state.chats[cid].get("pinned", False)]
+    non_empty_ids = [cid for cid in all_ids if st.session_state.chats[cid].get("messages")]
+    visible_ids = non_empty_ids if non_empty_ids else all_ids
+
+    pinned_ids = [cid for cid in visible_ids if st.session_state.chats[cid].get("pinned", False)]
+    regular_ids = [cid for cid in visible_ids if not st.session_state.chats[cid].get("pinned", False)]
     ordered_ids = pinned_ids + regular_ids
 
     for cid in ordered_ids:
@@ -975,7 +1042,7 @@ def render_message_content(msg: dict[str, Any], msg_key: str, is_latest: bool = 
             if is_playable_3d_or_game_html(lang, code_body):
                 has_game = True
                 with st.expander(f"🎮 Играть прямо в чате ({filename})", expanded=is_latest):
-                    components.html(code_body, height=590, scrolling=False)
+                    components.html(code_body, height=520, scrolling=False)
 
     if is_latest and not text.startswith("Сервер временно перегружен"):
         btn_label = "✨ Прокачать 3D-игру (физика, уровни, звук)" if has_game else "🧠 Проверить и усилить ответ"
@@ -1564,4 +1631,3 @@ def get_mode_summary_lines() -> list[str]:
             f"думает до: {info.get('thinking_code', 0)} токенов)"
         )
     return summary
-    
