@@ -715,6 +715,25 @@ section[data-testid="stSidebar"] button[kind="primary"] {
     box-shadow: 0 2px 12px rgba(168, 85, 247, 0.22) !important;
 }
 
+.kafi-pet-sidebar-divider {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(249, 115, 22, 0.28);
+}
+
+.kafi-pet-card-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #F4F3EF;
+    margin: 0.2rem 0 0.15rem 0;
+}
+
+.kafi-pet-card-desc {
+    font-size: 0.80rem;
+    color: #B9B2CE;
+    margin-bottom: 0.45rem;
+}
+
 section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
     background-color: #1D152E !important;
     border: 1px solid rgba(168, 85, 247, 0.22) !important;
@@ -1038,6 +1057,860 @@ def save_session_chats(sid: str, chats: dict) -> None:
     except Exception:
         pass
 
+PET_CATALOG: dict[str, dict[str, str]] = {
+    "dog": {
+        "label": "Собака",
+        "emoji": "🐶",
+        "default_name": "Рекс",
+        "desc": "Дружелюбный 3D-щенок с виляющим хвостиком и мягкими ушками",
+    },
+    "cat": {
+        "label": "Кошка",
+        "emoji": "🐱",
+        "default_name": "Мурка",
+        "desc": "Ласковая 3D-кошечка с усиками, которая мурлычет, когда её гладят",
+    },
+    "hamster": {
+        "label": "Хомяк",
+        "emoji": "🐹",
+        "default_name": "Хома",
+        "desc": "Пухленький 3D-хомячок с розовыми щёчками и весёлым писком",
+    },
+    "bird": {
+        "label": "Птица",
+        "emoji": "🐦",
+        "default_name": "Чижик",
+        "desc": "Яркая 3D-птичка с хохолком и машущими крылышками",
+    },
+}
+
+
+def get_pet_file(sid: str) -> str:
+    digest = hashlib.sha256(f"kafi_pet_v1::{sid}".encode("utf-8")).hexdigest()[:24]
+    return os.path.join(SESSIONS_DIR, f"pet_{digest}.json")
+
+
+def load_session_pet(sid: str) -> dict[str, Any]:
+    path = get_pet_file(sid)
+    if os.path.exists(path):
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict) and data.get("pet_type") in PET_CATALOG:
+                    return data
+        except Exception:
+            pass
+    return {"pet_type": None, "pet_name": "", "love": 0}
+
+
+def save_session_pet(sid: str, pet_data: dict[str, Any]) -> None:
+    try:
+        path = get_pet_file(sid)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(pet_data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+def build_3d_pet_html(pet_type: str, pet_name: str, interactive: bool = True, height_px: int = 480) -> str:
+    """Генерирует интерактивную 3D-сцену Three.js для собаки, кошки, хомяка и птицы с возможностью крутить и гладить."""
+    safe_pet = pet_type if pet_type in PET_CATALOG else "dog"
+    safe_name = (pet_name or PET_CATALOG[safe_pet]["default_name"]).replace("<", "").replace(">", "").replace('"', "")
+    mode_flag = "true" if interactive else "false"
+    canvas_h = max(180, height_px - (110 if interactive else 12))
+
+    controls_html = ""
+    if interactive:
+        controls_html = f"""
+        <div class="hud-top">
+            <div class="pet-badge">✨ {safe_name}</div>
+            <div class="love-badge" id="loveBadge">❤️ Ласка: 0</div>
+        </div>
+        <div class="hud-bottom">
+            <button class="ctrl-btn active" id="btnRotate" type="button">🔄 Крутить</button>
+            <button class="ctrl-btn" id="btnPet" type="button">🖐️ Гладить</button>
+            <button class="ctrl-btn" id="btnQuickPet" type="button">💖 Погладить</button>
+            <button class="ctrl-btn" id="btnSound" type="button">🔊 Звук</button>
+        </div>
+        <div class="hint-text" id="hintText">Зажми и тяни, чтобы крутить 3D-питомца • Кликни или выбери «Гладить»</div>
+        """
+
+    return f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<style>
+* {{ box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }}
+body {{
+    background: radial-gradient(circle at 50% 35%, rgba(168,85,247,0.22) 0%, rgba(249,115,22,0.12) 48%, #10091e 100%);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: #F4F3EF;
+    overflow: hidden;
+    width: 100%;
+    height: {height_px}px;
+    border-radius: 16px;
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    position: relative;
+}}
+#stage {{
+    width: 100%;
+    height: {canvas_h}px;
+    position: relative;
+    cursor: grab;
+    touch-action: none;
+}}
+#stage.pet-mode {{
+    cursor: pointer;
+}}
+#stage:active {{
+    cursor: grabbing;
+}}
+.hud-top {{
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+}}
+.pet-badge, .love-badge {{
+    background: rgba(18, 12, 32, 0.80);
+    border: 1px solid rgba(192, 132, 252, 0.45);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #F4F3EF;
+    backdrop-filter: blur(6px);
+}}
+.love-badge {{
+    border-color: rgba(249, 115, 22, 0.55);
+    color: #FDBA74;
+}}
+.hud-bottom {{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 10px 4px 10px;
+    background: rgba(14, 8, 26, 0.88);
+    border-top: 1px solid rgba(168, 85, 247, 0.22);
+}}
+.ctrl-btn {{
+    background: rgba(34, 24, 54, 0.92);
+    border: 1px solid rgba(168, 85, 247, 0.38);
+    color: #ECE9F6;
+    border-radius: 999px;
+    padding: 7px 13px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}}
+.ctrl-btn:hover {{
+    border-color: #F97316;
+    transform: translateY(-1px);
+}}
+.ctrl-btn.active {{
+    background: linear-gradient(90deg, rgba(168,85,247,0.45), rgba(249,115,22,0.40));
+    border-color: #FDBA74;
+    color: #FFFFFF;
+    box-shadow: 0 0 14px rgba(249, 115, 22, 0.28);
+}}
+.hint-text {{
+    text-align: center;
+    font-size: 11.5px;
+    color: #B4ACC9;
+    padding: 4px 10px 8px 10px;
+    background: rgba(14, 8, 26, 0.88);
+}}
+.heart-float {{
+    position: absolute;
+    pointer-events: none;
+    font-size: 20px;
+    z-index: 20;
+    animation: floatUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}}
+@keyframes floatUp {{
+    0% {{ transform: translate(-50%, -50%) scale(0.5); opacity: 1; }}
+    60% {{ transform: translate(-50%, -125%) scale(1.25); opacity: 0.95; }}
+    100% {{ transform: translate(-50%, -185%) scale(0.9); opacity: 0; }}
+}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+{controls_html}
+
+<script>
+(function() {{
+    const PET_TYPE = "{safe_pet}";
+    const INTERACTIVE = {mode_flag};
+    const stage = document.getElementById("stage");
+    let soundOn = true;
+    let mode = "rotate"; // "rotate" or "pet"
+    let loveCount = 0;
+    let happyEnergy = 0;
+    let lastSoundTime = 0;
+
+    let audioCtx = null;
+    function playPetSound() {{
+        if (!soundOn || !INTERACTIVE) return;
+        const nowMs = Date.now();
+        if (nowMs - lastSoundTime < 260) return;
+        lastSoundTime = nowMs;
+        try {{
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (PET_TYPE === "dog") {{
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(460, now + 0.08);
+                osc.frequency.exponentialRampToValueAtTime(220, now + 0.18);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.start(now); osc.stop(now + 0.23);
+            }} else if (PET_TYPE === "cat") {{
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+                osc.frequency.exponentialRampToValueAtTime(480, now + 0.30);
+                gain.gain.setValueAtTime(0.09, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+                osc.start(now); osc.stop(now + 0.33);
+            }} else if (PET_TYPE === "hamster") {{
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(980, now);
+                osc.frequency.exponentialRampToValueAtTime(1480, now + 0.07);
+                osc.frequency.exponentialRampToValueAtTime(1120, now + 0.13);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.start(now); osc.stop(now + 0.16);
+            }} else {{
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(1250, now);
+                osc.frequency.exponentialRampToValueAtTime(1950, now + 0.08);
+                osc.frequency.exponentialRampToValueAtTime(1450, now + 0.16);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+                osc.start(now); osc.stop(now + 0.20);
+            }}
+        }} catch (e) {{}}
+    }}
+
+    function spawnHeart(clientX, clientY) {{
+        const rect = stage.getBoundingClientRect();
+        const x = (clientX !== undefined ? clientX - rect.left : rect.width / 2) + (Math.random() * 28 - 14);
+        const y = (clientY !== undefined ? clientY - rect.top : rect.height * 0.42) + (Math.random() * 16 - 8);
+        const el = document.createElement("div");
+        el.className = "heart-float";
+        const icons = ["❤️", "🧡", "💜", "✨", "💖"];
+        el.textContent = icons[Math.floor(Math.random() * icons.length)];
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        stage.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+    }}
+
+    function triggerPetReaction(cx, cy) {{
+        happyEnergy = Math.min(1.6, happyEnergy + 0.75);
+        loveCount += 1;
+        const badge = document.getElementById("loveBadge");
+        if (badge) badge.textContent = "❤️ Ласка: " + loveCount;
+        spawnHeart(cx, cy);
+        playPetSound();
+    }}
+
+    if (INTERACTIVE) {{
+        const btnRotate = document.getElementById("btnRotate");
+        const btnPet = document.getElementById("btnPet");
+        const btnQuickPet = document.getElementById("btnQuickPet");
+        const btnSound = document.getElementById("btnSound");
+        const hintText = document.getElementById("hintText");
+
+        btnRotate.addEventListener("click", () => {{
+            mode = "rotate";
+            btnRotate.classList.add("active");
+            btnPet.classList.remove("active");
+            stage.classList.remove("pet-mode");
+            hintText.textContent = "Зажми и тяни, чтобы крутить 3D-питомца • Короткий клик — погладить";
+        }});
+        btnPet.addEventListener("click", () => {{
+            mode = "pet";
+            btnPet.classList.add("active");
+            btnRotate.classList.remove("active");
+            stage.classList.add("pet-mode");
+            hintText.textContent = "Проводи мышкой или пальцем по питомцу, чтобы гладить его!";
+        }});
+        btnQuickPet.addEventListener("click", () => {{
+            triggerPetReaction();
+            setTimeout(() => spawnHeart(), 120);
+        }});
+        btnSound.addEventListener("click", () => {{
+            soundOn = !soundOn;
+            btnSound.textContent = soundOn ? "🔊 Звук" : "🔇 Без звука";
+        }});
+    }}
+
+    function loadScript(url, onload, onerror) {{
+        const s = document.createElement("script");
+        s.src = url;
+        s.onload = onload;
+        s.onerror = onerror;
+        document.head.appendChild(s);
+    }}
+
+    function startFallback2D() {{
+        const c = document.createElement("canvas");
+        c.style.width = "100%";
+        c.style.height = "100%";
+        stage.appendChild(c);
+        const ctx = c.getContext("2d");
+        let angle = 0;
+        function resize() {{
+            c.width = stage.clientWidth || 320;
+            c.height = stage.clientHeight || 220;
+        }}
+        resize();
+        window.addEventListener("resize", resize);
+        const icons = {{ dog: "🐶", cat: "🐱", hamster: "🐹", bird: "🐦" }};
+        function loop() {{
+            requestAnimationFrame(loop);
+            angle += 0.03;
+            ctx.clearRect(0, 0, c.width, c.height);
+            const cx = c.width / 2;
+            const cy = c.height / 2 + Math.sin(angle * 2) * 8;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(Math.cos(angle * 0.5) * 0.15 + 0.95, 1);
+            ctx.font = Math.min(c.width, c.height) * 0.45 + "px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(icons[PET_TYPE] || "🐾", 0, 0);
+            ctx.restore();
+        }}
+        loop();
+    }}
+
+    function initThree() {{
+        if (!window.THREE) {{ startFallback2D(); return; }}
+        const THREE = window.THREE;
+        const w = stage.clientWidth || 360;
+        const h = stage.clientHeight || 260;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        camera.position.set(0, 1.35, INTERACTIVE ? 4.35 : 3.9);
+        camera.lookAt(0, 0.45, 0);
+
+        const renderer = new THREE.WebGLRenderer({{ antialias: true, alpha: true }});
+        renderer.setSize(w, h);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.shadowMap.enabled = true;
+        stage.appendChild(renderer.domElement);
+
+        // Освещение в стиле Kafi Studio
+        const hemi = new THREE.HemisphereLight(0xf3e8ff, 0x2a1438, 1.05);
+        scene.add(hemi);
+
+        const keyLight = new THREE.DirectionalLight(0xfff1e0, 1.15);
+        keyLight.position.set(3.5, 5.5, 4.5);
+        keyLight.castShadow = true;
+        scene.add(keyLight);
+
+        const purpleRim = new THREE.PointLight(0xa855f7, 1.8, 12);
+        purpleRim.position.set(-3.2, 2.2, -2.5);
+        scene.add(purpleRim);
+
+        const orangeRim = new THREE.PointLight(0xf97316, 1.5, 12);
+        orangeRim.position.set(3.2, 1.5, -2.0);
+        scene.add(orangeRim);
+
+        // Неоновый пьедестал
+        const baseGroup = new THREE.Group();
+        scene.add(baseGroup);
+
+        const discGeo = new THREE.CylinderGeometry(1.42, 1.58, 0.18, 40);
+        const discMat = new THREE.MeshStandardMaterial({{
+            color: 0x1b1230,
+            roughness: 0.35,
+            metalness: 0.45,
+        }});
+        const disc = new THREE.Mesh(discGeo, discMat);
+        disc.position.y = -0.35;
+        disc.receiveShadow = true;
+        baseGroup.add(disc);
+
+        const ringGeo = new THREE.TorusGeometry(1.48, 0.035, 16, 64);
+        const ringMat = new THREE.MeshBasicMaterial({{ color: 0xf97316 }});
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = -0.25;
+        baseGroup.add(ring);
+
+        const ring2Geo = new THREE.TorusGeometry(1.66, 0.02, 12, 64);
+        const ring2Mat = new THREE.MeshBasicMaterial({{ color: 0xc084fc }});
+        const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+        ring2.rotation.x = Math.PI / 2;
+        ring2.position.y = -0.34;
+        baseGroup.add(ring2);
+
+        // Главная группа питомца
+        const pet = new THREE.Group();
+        scene.add(pet);
+
+        const parts = {{ head: null, tail: null, wingL: null, wingR: null, earL: null, earR: null }};
+
+        function mat(hex, rough = 0.55, metal = 0.05) {{
+            return new THREE.MeshStandardMaterial({{ color: hex, roughness: rough, metalness: metal }});
+        }}
+
+        function addEyes(parent, xOff, yOff, zOff, r = 0.085) {{
+            const eyeMat = mat(0x120c1a, 0.12, 0.25);
+            const shineMat = new THREE.MeshBasicMaterial({{ color: 0xffffff }});
+            [-1, 1].forEach(side => {{
+                const eye = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 18), eyeMat);
+                eye.position.set(side * xOff, yOff, zOff);
+                parent.add(eye);
+                const shine = new THREE.Mesh(new THREE.SphereGeometry(r * 0.34, 10, 10), shineMat);
+                shine.position.set(side * xOff + side * r * 0.22, yOff + r * 0.28, zOff + r * 0.72);
+                parent.add(shine);
+            }});
+        }}
+
+        if (PET_TYPE === "dog") {{
+            const fur = mat(0xe3a857, 0.62);
+            const cream = mat(0xfce6c2, 0.65);
+            const dark = mat(0x4a2c16, 0.45);
+            const collarMat = mat(0xf97316, 0.35, 0.2);
+
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 24), fur);
+            body.scale.set(0.95, 0.88, 1.25);
+            body.position.set(0, 0.42, -0.05);
+            pet.add(body);
+
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.50, 20, 20), cream);
+            belly.scale.set(0.9, 0.8, 1.05);
+            belly.position.set(0, 0.35, 0.24);
+            pet.add(belly);
+
+            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.075, 14, 32), collarMat);
+            collar.rotation.x = Math.PI / 2 - 0.18;
+            collar.position.set(0, 0.80, 0.34);
+            pet.add(collar);
+
+            const tag = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), mat(0xfbbf24, 0.2, 0.7));
+            tag.position.set(0, 0.70, 0.76);
+            pet.add(tag);
+
+            const head = new THREE.Group();
+            head.position.set(0, 1.12, 0.46);
+            pet.add(head);
+            parts.head = head;
+
+            const skull = new THREE.Mesh(new THREE.SphereGeometry(0.54, 28, 24), fur);
+            head.add(skull);
+
+            const snout = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 18), cream);
+            snout.scale.set(1.05, 0.78, 1.12);
+            snout.position.set(0, -0.10, 0.42);
+            head.add(snout);
+
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(0.10, 16, 16), dark);
+            nose.scale.set(1.25, 0.85, 0.9);
+            nose.position.set(0, -0.02, 0.68);
+            head.add(nose);
+
+            const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), mat(0xf472b6, 0.35));
+            tongue.scale.set(0.85, 1.3, 0.45);
+            tongue.position.set(0, -0.22, 0.56);
+            head.add(tongue);
+
+            addEyes(head, 0.21, 0.11, 0.44, 0.085);
+
+            [-1, 1].forEach(side => {{
+                const ear = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), dark);
+                ear.scale.set(0.52, 1.38, 0.72);
+                ear.position.set(side * 0.48, 0.04, 0.02);
+                ear.rotation.z = side * 0.25;
+                head.add(ear);
+                if (side < 0) parts.earL = ear; else parts.earR = ear;
+            }});
+
+            [[-0.36, 0.12, 0.42], [0.36, 0.12, 0.42], [-0.38, 0.12, -0.42], [0.38, 0.12, -0.42]].forEach(p => {{
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.56, 16), fur);
+                leg.position.set(p[0], p[1] + 0.08, p[2]);
+                pet.add(leg);
+                const paw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 14), cream);
+                paw.scale.set(1, 0.65, 1.2);
+                paw.position.set(p[0], -0.14, p[2] + 0.04);
+                pet.add(paw);
+            }});
+
+            const tail = new THREE.Group();
+            tail.position.set(0, 0.64, -0.80);
+            const tailMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.62, 14), fur);
+            tailMesh.position.set(0, 0.26, -0.14);
+            tailMesh.rotation.x = -0.55;
+            tail.add(tailMesh);
+            pet.add(tail);
+            parts.tail = tail;
+
+        }} else if (PET_TYPE === "cat") {{
+            const fur = mat(0xf59e56, 0.58);
+            const white = mat(0xfff5eb, 0.65);
+            const pink = mat(0xf472b6, 0.4);
+            const stripe = mat(0xc2611c, 0.6);
+
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.58, 28, 24), fur);
+            body.scale.set(0.88, 1.02, 1.12);
+            body.position.set(0, 0.42, -0.02);
+            pet.add(body);
+
+            const chest = new THREE.Mesh(new THREE.SphereGeometry(0.42, 20, 20), white);
+            chest.position.set(0, 0.44, 0.28);
+            pet.add(chest);
+
+            const head = new THREE.Group();
+            head.position.set(0, 1.12, 0.30);
+            pet.add(head);
+            parts.head = head;
+
+            const skull = new THREE.Mesh(new THREE.SphereGeometry(0.52, 28, 24), fur);
+            skull.scale.set(1.08, 0.96, 0.98);
+            head.add(skull);
+
+            const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 16), white);
+            muzzle.scale.set(1.3, 0.72, 0.85);
+            muzzle.position.set(0, -0.11, 0.42);
+            head.add(muzzle);
+
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), pink);
+            nose.scale.set(1.25, 0.85, 0.8);
+            nose.position.set(0, -0.04, 0.54);
+            head.add(nose);
+
+            addEyes(head, 0.21, 0.08, 0.44, 0.092);
+
+            [-1, 1].forEach(side => {{
+                const ear = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.42, 4), fur);
+                ear.position.set(side * 0.34, 0.46, 0.02);
+                ear.rotation.z = -side * 0.24;
+                ear.rotation.y = side * 0.2;
+                head.add(ear);
+                const inner = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 4), pink);
+                inner.position.set(side * 0.34, 0.44, 0.08);
+                inner.rotation.z = -side * 0.24;
+                head.add(inner);
+                if (side < 0) parts.earL = ear; else parts.earR = ear;
+
+                // Усики
+                for (let k = -1; k <= 1; k++) {{
+                    const wMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.42, 6), white);
+                    wMesh.rotation.z = Math.PI / 2 + side * k * 0.15;
+                    wMesh.position.set(side * 0.42, -0.09 + k * 0.04, 0.40);
+                    head.add(wMesh);
+                }}
+            }});
+
+            [[-0.28, 0.10, 0.34], [0.28, 0.10, 0.34], [-0.30, 0.10, -0.34], [0.30, 0.10, -0.34]].forEach(p => {{
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.54, 16), fur);
+                leg.position.set(p[0], p[1] + 0.06, p[2]);
+                pet.add(leg);
+                const paw = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 14), white);
+                paw.scale.set(1, 0.65, 1.2);
+                paw.position.set(p[0], -0.15, p[2] + 0.04);
+                pet.add(paw);
+            }});
+
+            const tail = new THREE.Group();
+            tail.position.set(0, 0.48, -0.62);
+            const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.085, 0.72, 14), stripe);
+            t1.position.set(0, 0.32, -0.18);
+            t1.rotation.x = -0.45;
+            tail.add(t1);
+            const tTip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 14), white);
+            tTip.position.set(0, 0.66, -0.34);
+            tail.add(tTip);
+            pet.add(tail);
+            parts.tail = tail;
+
+        }} else if (PET_TYPE === "hamster") {{
+            const fur = mat(0xe8b57d, 0.68);
+            const cream = mat(0xfff1dc, 0.7);
+            const pink = mat(0xf9a8d4, 0.45);
+
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.78, 30, 26), fur);
+            body.scale.set(1.05, 0.96, 1.08);
+            body.position.set(0, 0.56, 0);
+            pet.add(body);
+
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 22), cream);
+            belly.scale.set(0.95, 0.88, 0.85);
+            belly.position.set(0, 0.46, 0.34);
+            pet.add(belly);
+
+            const head = new THREE.Group();
+            head.position.set(0, 0.96, 0.38);
+            pet.add(head);
+            parts.head = head;
+
+            const face = new THREE.Mesh(new THREE.SphereGeometry(0.50, 26, 22), fur);
+            face.scale.set(1.18, 0.92, 0.95);
+            head.add(face);
+
+            // Пухлые щёчки хомяка
+            [-1, 1].forEach(side => {{
+                const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), cream);
+                cheek.position.set(side * 0.35, -0.12, 0.30);
+                head.add(cheek);
+
+                const blush = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), pink);
+                blush.scale.set(1.1, 0.65, 0.5);
+                blush.position.set(side * 0.38, -0.06, 0.46);
+                head.add(blush);
+
+                const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), fur);
+                ear.scale.set(1, 1, 0.45);
+                ear.position.set(side * 0.38, 0.38, -0.02);
+                head.add(ear);
+                const earIn = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), pink);
+                earIn.scale.set(1, 1, 0.4);
+                earIn.position.set(side * 0.38, 0.38, 0.04);
+                head.add(earIn);
+                if (side < 0) parts.earL = ear; else parts.earR = ear;
+            }});
+
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 14, 14), pink);
+            nose.position.set(0, -0.05, 0.50);
+            head.add(nose);
+
+            addEyes(head, 0.22, 0.12, 0.42, 0.088);
+
+            // Маленькие розовые лапки
+            [[-0.36, -0.12, 0.44], [0.36, -0.12, 0.44], [-0.42, -0.14, -0.30], [0.42, -0.14, -0.30]].forEach(p => {{
+                const paw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), pink);
+                paw.scale.set(1, 0.65, 1.3);
+                paw.position.set(p[0], p[1], p[2]);
+                pet.add(paw);
+            }});
+
+            const tail = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), pink);
+            tail.position.set(0, 0.24, -0.82);
+            pet.add(tail);
+            parts.tail = tail;
+
+        }} else {{
+            // 3D Птица
+            const blue = mat(0x38bdf8, 0.45);
+            const purple = mat(0xa855f7, 0.45);
+            const bellyMat = mat(0xfef08a, 0.55);
+            const beakMat = mat(0xf97316, 0.35);
+
+            const body = new THREE.Mesh(new THREE.SphereGeometry(0.62, 28, 24), blue);
+            body.scale.set(0.95, 0.92, 1.24);
+            body.position.set(0, 0.60, 0);
+            pet.add(body);
+
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.48, 22, 22), bellyMat);
+            belly.scale.set(0.92, 0.85, 0.95);
+            belly.position.set(0, 0.48, 0.30);
+            pet.add(belly);
+
+            const head = new THREE.Group();
+            head.position.set(0, 1.15, 0.36);
+            pet.add(head);
+            parts.head = head;
+
+            const skull = new THREE.Mesh(new THREE.SphereGeometry(0.42, 26, 22), blue);
+            head.add(skull);
+
+            // Хохолок
+            for (let c = 0; c < 3; c++) {{
+                const crest = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.30, 10), purple);
+                crest.position.set(0, 0.46 - c * 0.04, 0.04 - c * 0.14);
+                crest.rotation.x = -0.25 - c * 0.28;
+                head.add(crest);
+            }}
+
+            const beak = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.36, 16), beakMat);
+            beak.rotation.x = Math.PI / 2;
+            beak.position.set(0, -0.04, 0.50);
+            head.add(beak);
+
+            addEyes(head, 0.21, 0.09, 0.32, 0.078);
+
+            // Крылья
+            [-1, 1].forEach(side => {{
+                const wingPivot = new THREE.Group();
+                wingPivot.position.set(side * 0.56, 0.68, 0.02);
+                const wing = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 16), purple);
+                wing.scale.set(0.28, 0.78, 1.38);
+                wing.position.set(side * 0.14, -0.06, -0.08);
+                wingPivot.add(wing);
+                pet.add(wingPivot);
+                if (side < 0) parts.wingL = wingPivot; else parts.wingR = wingPivot;
+            }});
+
+            // Хвост
+            const tail = new THREE.Group();
+            tail.position.set(0, 0.48, -0.72);
+            const tailMesh = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 6), purple);
+            tailMesh.rotation.x = -Math.PI / 2 - 0.35;
+            tailMesh.scale.set(1.2, 1, 0.28);
+            tailMesh.position.set(0, 0.08, -0.26);
+            tail.add(tailMesh);
+            pet.add(tail);
+            parts.tail = tail;
+
+            // Лапки
+            [-0.22, 0.22].forEach(x => {{
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.46, 10), beakMat);
+                leg.position.set(x, 0.06, 0.05);
+                pet.add(leg);
+                const foot = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), beakMat);
+                foot.scale.set(1.2, 0.35, 1.6);
+                foot.position.set(x, -0.16, 0.10);
+                pet.add(foot);
+            }});
+        }}
+
+        // Интерактивное вращение и поглаживание
+        let rotY = 0.35;
+        let rotX = 0.08;
+        let dragging = false;
+        let movedDist = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let petStrokeAccum = 0;
+
+        function onDown(x, y) {{
+            if (!INTERACTIVE) return;
+            dragging = true;
+            movedDist = 0;
+            lastX = x;
+            lastY = y;
+            if (mode === "pet") triggerPetReaction(x, y);
+        }}
+
+        function onMove(x, y) {{
+            if (!INTERACTIVE || !dragging) return;
+            const dx = x - lastX;
+            const dy = y - lastY;
+            lastX = x;
+            lastY = y;
+            movedDist += Math.hypot(dx, dy);
+
+            if (mode === "rotate") {{
+                rotY += dx * 0.012;
+                rotX = Math.max(-0.55, Math.min(0.65, rotX + dy * 0.008));
+            }} else {{
+                petStrokeAccum += Math.hypot(dx, dy);
+                if (petStrokeAccum > 32) {{
+                    petStrokeAccum = 0;
+                    triggerPetReaction(x, y);
+                }}
+            }}
+        }}
+
+        function onUp(x, y) {{
+            if (!INTERACTIVE) return;
+            if (dragging && mode === "rotate" && movedDist < 9) {{
+                triggerPetReaction(x, y);
+            }}
+            dragging = false;
+        }}
+
+        stage.addEventListener("mousedown", e => onDown(e.clientX, e.clientY));
+        window.addEventListener("mousemove", e => onMove(e.clientX, e.clientY));
+        window.addEventListener("mouseup", e => onUp(e.clientX, e.clientY));
+
+        stage.addEventListener("touchstart", e => {{
+            if (e.touches.length > 0) onDown(e.touches[0].clientX, e.touches[0].clientY);
+        }}, {{ passive: true }});
+        window.addEventListener("touchmove", e => {{
+            if (e.touches.length > 0) onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }}, {{ passive: true }});
+        window.addEventListener("touchend", () => onUp(lastX, lastY));
+
+        window.addEventListener("resize", () => {{
+            const nw = stage.clientWidth || 320;
+            const nh = stage.clientHeight || 220;
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh);
+        }});
+
+        let t = 0;
+        function animate() {{
+            requestAnimationFrame(animate);
+            t += 0.025;
+            if (!INTERACTIVE) {{
+                rotY += 0.015;
+            }} else if (!dragging) {{
+                rotY += 0.004;
+            }}
+
+            happyEnergy = Math.max(0, happyEnergy - 0.022);
+            const bounce = Math.sin(t * (2.6 + happyEnergy * 5.0)) * (0.04 + happyEnergy * 0.11);
+            const squish = 1 + Math.sin(t * 10) * happyEnergy * 0.06;
+
+            pet.rotation.y = rotY;
+            pet.rotation.x = rotX;
+            pet.position.y = Math.max(0, bounce);
+            pet.scale.set(squish, 2 - squish, squish);
+
+            if (parts.head) {{
+                parts.head.rotation.z = Math.sin(t * (1.8 + happyEnergy * 4)) * (0.06 + happyEnergy * 0.14);
+                parts.head.rotation.x = Math.sin(t * 2.2) * 0.04 - happyEnergy * 0.12;
+            }}
+            if (parts.tail) {{
+                parts.tail.rotation.z = Math.sin(t * (4.5 + happyEnergy * 9)) * (0.28 + happyEnergy * 0.32);
+            }}
+            if (parts.wingL && parts.wingR) {{
+                const flap = Math.sin(t * (4.2 + happyEnergy * 10)) * (0.25 + happyEnergy * 0.45);
+                parts.wingL.rotation.z = 0.15 + flap;
+                parts.wingR.rotation.z = -0.15 - flap;
+            }}
+            if (parts.earL && parts.earR) {{
+                const wiggle = Math.sin(t * 5) * happyEnergy * 0.18;
+                parts.earL.rotation.x = wiggle;
+                parts.earR.rotation.x = -wiggle;
+            }}
+
+            ring.rotation.z = t * 0.35;
+            ring2.rotation.z = -t * 0.25;
+
+            renderer.render(scene, camera);
+        }}
+        animate();
+    }}
+
+    loadScript(
+        "https://unpkg.com/three@0.160.0/build/three.min.js",
+        initThree,
+        () => loadScript(
+            "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js",
+            initThree,
+            startFallback2D
+        )
+    );
+}})();
+</script>
+</body>
+</html>"""
+
+
 
 def init_theme_state() -> None:
     st.markdown(build_studio_stylesheet(), unsafe_allow_html=True)
@@ -1071,6 +1944,11 @@ if "chats" not in st.session_state or st.session_state.get("loaded_sid") != USER
 
 if "pending_upgrade_prompt" not in st.session_state:
     st.session_state.pending_upgrade_prompt = None
+if "pet_data" not in st.session_state or st.session_state.get("loaded_pet_sid") != USER_SID:
+    st.session_state.pet_data = load_session_pet(USER_SID)
+    st.session_state.loaded_pet_sid = USER_SID
+if "pet_view" not in st.session_state:
+    st.session_state.pet_view = None
 
 
 def persist_all() -> None:
@@ -1085,6 +1963,7 @@ def create_new_chat() -> None:
         "messages": [],
     }
     st.session_state.active_chat_id = cid
+    st.session_state.pet_view = None
     persist_all()
 
 
@@ -1249,6 +2128,7 @@ with st.sidebar:
                 type="primary" if is_active else "secondary",
             ):
                 st.session_state.active_chat_id = cid
+                st.session_state.pet_view = None
                 st.rerun()
         with c_pin:
             if st.button("📍" if is_pinned else "📌", key=f"pin_{cid}", help="Закрепить чат"):
@@ -1258,6 +2138,38 @@ with st.sidebar:
             if st.button("✕", key=f"del_{cid}", help="Удалить чат"):
                 delete_chat(cid)
                 st.rerun()
+
+    # Кнопка питомца снизу слева в боковой панели
+    st.markdown('<div class="kafi-pet-sidebar-divider"></div>', unsafe_allow_html=True)
+    current_pet_type = st.session_state.pet_data.get("pet_type")
+    if current_pet_type in PET_CATALOG:
+        p_info = PET_CATALOG[current_pet_type]
+        p_name = st.session_state.pet_data.get("pet_name") or p_info["default_name"]
+        if st.button(
+            f"{p_info['emoji']}  Мой питомец ({p_name})",
+            use_container_width=True,
+            type="primary" if st.session_state.pet_view == "my_pet" else "secondary",
+            key="btn_my_pet_sidebar",
+        ):
+            st.session_state.pet_view = "my_pet"
+            st.rerun()
+        if st.button(
+            "🐾  Завести другого питомца",
+            use_container_width=True,
+            type="primary" if st.session_state.pet_view == "adopt" else "secondary",
+            key="btn_change_pet_sidebar",
+        ):
+            st.session_state.pet_view = "adopt"
+            st.rerun()
+    else:
+        if st.button(
+            "🐾  Завести питомца",
+            use_container_width=True,
+            type="primary" if st.session_state.pet_view == "adopt" else "secondary",
+            key="btn_adopt_pet_sidebar",
+        ):
+            st.session_state.pet_view = "adopt"
+            st.rerun()
 
 active_id = st.session_state.active_chat_id
 if active_id not in st.session_state.chats:
@@ -1782,6 +2694,79 @@ def run_export_9_ultra(
             if candidate and not candidate.startswith("Сервер временно перегружен"):
                 return candidate
     return final_ans
+
+if st.session_state.pet_view == "adopt":
+    top_c1, top_c2 = st.columns([4, 1.5])
+    with top_c1:
+        st.markdown("### 🐾 Завести 3D-питомца")
+        st.caption("Выбери любого 3D-питомца — после выбора слева снизу появится кнопка «Мой питомец», где его можно крутить и гладить.")
+    with top_c2:
+        if st.button("← В чат", use_container_width=True, key="btn_back_from_adopt"):
+            st.session_state.pet_view = None
+            st.rerun()
+
+    pet_keys = ["dog", "cat", "hamster", "bird"]
+    row1 = st.columns(2, gap="medium")
+    row2 = st.columns(2, gap="medium")
+    grid_cols = [row1[0], row1[1], row2[0], row2[1]]
+
+    for col, p_key in zip(grid_cols, pet_keys):
+        info = PET_CATALOG[p_key]
+        with col:
+            st.markdown(
+                f'<div class="kafi-pet-card-title">{info["emoji"]} {info["label"]}</div>'
+                f'<div class="kafi-pet-card-desc">{info["desc"]}</div>',
+                unsafe_allow_html=True,
+            )
+            components.html(
+                build_3d_pet_html(p_key, info["default_name"], interactive=False, height_px=210),
+                height=218,
+                scrolling=False,
+            )
+            if st.button(f"Выбрать: {info['emoji']} {info['label']}", use_container_width=True, type="primary", key=f"pick_pet_{p_key}"):
+                st.session_state.pet_data = {
+                    "pet_type": p_key,
+                    "pet_name": info["default_name"],
+                    "love": 0,
+                }
+                save_session_pet(USER_SID, st.session_state.pet_data)
+                st.session_state.pet_view = "my_pet"
+                st.rerun()
+    st.stop()
+
+if st.session_state.pet_view == "my_pet" and st.session_state.pet_data.get("pet_type") in PET_CATALOG:
+    p_key = st.session_state.pet_data["pet_type"]
+    info = PET_CATALOG[p_key]
+    p_name = st.session_state.pet_data.get("pet_name") or info["default_name"]
+
+    h1, h2, h3 = st.columns([3.5, 1.4, 1.3])
+    with h1:
+        st.markdown(f"### {info['emoji']} Мой 3D-питомец — {p_name}")
+    with h2:
+        if st.button("🔄 Сменить", use_container_width=True, key="btn_swap_pet_top"):
+            st.session_state.pet_view = "adopt"
+            st.rerun()
+    with h3:
+        if st.button("← В чат", use_container_width=True, key="btn_back_from_mypet"):
+            st.session_state.pet_view = None
+            st.rerun()
+
+    components.html(
+        build_3d_pet_html(p_key, p_name, interactive=True, height_px=490),
+        height=500,
+        scrolling=False,
+    )
+
+    name_col, save_col = st.columns([3.5, 1.5], vertical_alignment="bottom")
+    with name_col:
+        new_pet_name = st.text_input("Имя питомца", value=p_name, max_chars=24, key="pet_name_input")
+    with save_col:
+        if st.button("💾 Сохранить имя", use_container_width=True, key="btn_save_pet_name"):
+            cleaned_name = new_pet_name.strip() or info["default_name"]
+            st.session_state.pet_data["pet_name"] = cleaned_name
+            save_session_pet(USER_SID, st.session_state.pet_data)
+            st.rerun()
+    st.stop()
 
 st.markdown(f'<div class="kafi-chat-transition-wrap" data-chat-id="{active_id}">', unsafe_allow_html=True)
 total_msgs = len(current_chat["messages"])
