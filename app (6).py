@@ -333,29 +333,154 @@ html, body, [class*="css"] {
     opacity: 0.88;
 }
 
-.kafi-meteor-1 {
-    position: absolute;
-    top: 14%;
-    left: 16%;
-    width: 140px;
-    height: 2px;
-    background: linear-gradient(90deg, rgba(253,186,116,0), rgba(253,186,116,0.95));
-    border-radius: 999px;
-    will-change: transform, opacity;
-    animation: kafiMeteorA 11s ease-in-out infinite;
+@keyframes kafiStarTwinkle {
+    0%, 100% { opacity: 0.72; }
+    50% { opacity: 1; }
 }
 
-.kafi-meteor-2 {
+@keyframes kafiCometFly1 {
+    0% { transform: translate3d(-220px, -120px, 0) rotate(24deg); opacity: 0; }
+    6% { opacity: 1; }
+    32% { transform: translate3d(115vw, 52vh, 0) rotate(24deg); opacity: 0; }
+    100% { transform: translate3d(115vw, 52vh, 0) rotate(24deg); opacity: 0; }
+}
+
+@keyframes kafiCometFly2 {
+    0%, 34% { transform: translate3d(110vw, -100px, 0) rotate(154deg); opacity: 0; }
+    40% { opacity: 0.95; }
+    68% { transform: translate3d(-240px, 56vh, 0) rotate(154deg); opacity: 0; }
+    100% { transform: translate3d(-240px, 56vh, 0) rotate(154deg); opacity: 0; }
+}
+
+@keyframes kafiCometFly3 {
+    0%, 58% { transform: translate3d(-180px, 28vh, 0) rotate(18deg); opacity: 0; }
+    64% { opacity: 0.92; }
+    90% { transform: translate3d(115vw, 72vh, 0) rotate(18deg); opacity: 0; }
+    100% { transform: translate3d(115vw, 72vh, 0) rotate(18deg); opacity: 0; }
+}
+
+@keyframes kafiCometFly4 {
+    0%, 18% { transform: translate3d(105vw, 38vh, 0) rotate(160deg); opacity: 0; }
+    24% { opacity: 0.88; }
+    50% { transform: translate3d(-220px, 84vh, 0) rotate(160deg); opacity: 0; }
+    100% { transform: translate3d(-220px, 84vh, 0) rotate(160deg); opacity: 0; }
+}
+
+@keyframes kafiEnergyWave {
+    0% { transform: scale(0.45); opacity: 0.55; }
+    75% { opacity: 0.14; }
+    100% { transform: scale(1.42); opacity: 0; }
+}
+
+@keyframes kafiSparkFloat {
+    0% { transform: translate3d(0px, 0px, 0px) scale(0.75); opacity: 0; }
+    20% { opacity: 0.9; }
+    80% { opacity: 0.7; }
+    100% { transform: translate3d(18px, -140px, 0px) scale(1.15); opacity: 0; }
+}
+
+.kafi-stars {
+    animation: kafiStarTwinkle 5.5s ease-in-out infinite;
+}
+
+/* Яркие летящие кометы с неоновым хвостом и светящейся головой */
+.kafi-comet {
     position: absolute;
-    top: 22%;
-    right: 18%;
-    width: 160px;
-    height: 2px;
-    background: linear-gradient(90deg, rgba(192,132,252,0), rgba(192,132,252,0.95));
+    height: 2.5px;
     border-radius: 999px;
     will-change: transform, opacity;
-    animation: kafiMeteorB 14s ease-in-out infinite;
 }
+
+.kafi-comet::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background: #FFFFFF;
+    box-shadow: 0 0 10px 3px rgba(253, 186, 116, 0.95), 0 0 22px 6px rgba(168, 85, 247, 0.65);
+}
+
+.kafi-comet-1 {
+    top: 8%;
+    left: 0;
+    width: 190px;
+    background: linear-gradient(90deg, rgba(249,115,22,0) 0%, rgba(249,115,22,0.45) 55%, rgba(254,215,170,0.98) 100%);
+    animation: kafiCometFly1 8.5s ease-in-out infinite;
+}
+
+.kafi-comet-2 {
+    top: 16%;
+    left: 0;
+    width: 210px;
+    background: linear-gradient(90deg, rgba(168,85,247,0) 0%, rgba(192,132,252,0.5) 55%, rgba(243,232,255,0.98) 100%);
+    animation: kafiCometFly2 11.5s ease-in-out infinite;
+}
+
+.kafi-comet-3 {
+    top: 24%;
+    left: 0;
+    width: 165px;
+    background: linear-gradient(90deg, rgba(236,72,153,0) 0%, rgba(236,72,153,0.45) 55%, rgba(253,186,116,0.95) 100%);
+    animation: kafiCometFly3 13s ease-in-out infinite;
+}
+
+.kafi-comet-4 {
+    top: 10%;
+    left: 0;
+    width: 175px;
+    background: linear-gradient(90deg, rgba(139,92,246,0) 0%, rgba(249,115,22,0.48) 55%, rgba(255,255,255,0.95) 100%);
+    animation: kafiCometFly4 15s ease-in-out infinite;
+}
+
+/* Расходящиеся энерго-волны от центрального шара */
+.kafi-pulse-ring {
+    position: absolute;
+    width: 440px;
+    height: 440px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(192, 132, 252, 0.42);
+    box-shadow: 0 0 24px rgba(249, 115, 22, 0.20);
+    will-change: transform, opacity;
+}
+
+.kafi-pulse-ring-1 {
+    animation: kafiEnergyWave 6.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.kafi-pulse-ring-2 {
+    border-color: rgba(249, 115, 22, 0.40);
+    animation: kafiEnergyWave 6.5s cubic-bezier(0.22, 1, 0.36, 1) 3.25s infinite;
+}
+
+/* Парящие светлячки-частицы на фоне */
+.kafi-spark {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #FDBA74;
+    box-shadow: 0 0 10px 2px rgba(249, 115, 22, 0.8);
+    will-change: transform, opacity;
+    animation: kafiSparkFloat 9s ease-in-out infinite;
+}
+
+.kafi-spark-p {
+    background: #E9D5FF;
+    box-shadow: 0 0 10px 2px rgba(168, 85, 247, 0.85);
+}
+
+.kafi-spark-1 { left: 12%; top: 76%; animation-duration: 8.5s; animation-delay: 0s; }
+.kafi-spark-2 { left: 26%; top: 88%; animation-duration: 10.2s; animation-delay: 1.4s; }
+.kafi-spark-3 { left: 41%; top: 82%; animation-duration: 9.4s; animation-delay: 2.8s; }
+.kafi-spark-4 { left: 58%; top: 90%; animation-duration: 11.0s; animation-delay: 0.7s; }
+.kafi-spark-5 { left: 73%; top: 78%; animation-duration: 8.8s; animation-delay: 3.5s; }
+.kafi-spark-6 { left: 86%; top: 85%; animation-duration: 10.6s; animation-delay: 2.0s; }
+.kafi-spark-7 { left: 19%; top: 44%; animation-duration: 12.0s; animation-delay: 4.1s; }
+.kafi-spark-8 { left: 82%; top: 48%; animation-duration: 9.8s; animation-delay: 1.1s; }
 
 .kafi-grid-overlay {
     position: absolute;
@@ -839,7 +964,7 @@ div[data-testid="stChatMessage"] iframe {
 }
 </style>
 
-<div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-nebula-ribbon"></div><div class="kafi-stars"></div><div class="kafi-meteor-1"></div><div class="kafi-meteor-2"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-center-halo"></div><div class="kafi-center-sphere"></div><svg class="kafi-scribble-inner" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="240" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="120" cy="120" r="94" stroke="url(#kafiInnerGrad)" stroke-width="1.6" stroke-dasharray="12 8 4 8" opacity="0.9"/><path d="M58 120 C70 74, 110 62, 138 88 C164 112, 148 164, 106 160 C72 156, 80 104, 120 98 C150 94, 168 128, 138 148" stroke="url(#kafiInnerGrad)" stroke-width="2.1" stroke-linecap="round" opacity="0.95"/><path d="M88 64 Q120 40 152 68 T176 128 T122 180 T64 138 T88 64" stroke="#FDBA74" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.82"/><path d="M96 118 L112 100 L124 130 L142 108 L150 126" stroke="#F3E8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><ellipse cx="120" cy="120" rx="108" ry="42" transform="rotate(-24 120 120)" stroke="#F97316" stroke-width="1.3" opacity="0.72"/><circle cx="120" cy="26" r="3.5" fill="#FDBA74"/><circle cx="214" cy="120" r="3" fill="#C084FC"/><circle cx="120" cy="214" r="3.5" fill="#F97316"/><circle cx="26" cy="120" r="3" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 460 460" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="460" y2="460" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="230" cy="230" r="168" stroke="url(#kafiOuterGrad)" stroke-width="1.7" stroke-dasharray="26 12 6 12" opacity="0.82"/><circle cx="230" cy="230" r="208" stroke="url(#kafiOuterGrad)" stroke-width="1.4" stroke-dasharray="4 11" opacity="0.72"/><ellipse cx="230" cy="230" rx="220" ry="78" transform="rotate(22 230 230)" stroke="url(#kafiOuterGrad)" stroke-width="1.5" opacity="0.65"/><path d="M230 28 C294 34, 344 66, 376 114 C394 140, 364 162, 384 190 C404 218, 432 220, 426 260" stroke="#F97316" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M230 432 C162 426, 114 392, 84 344 C68 316, 96 294, 76 264 C56 236, 32 232, 40 192" stroke="#C084FC" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M128 90 Q162 56 192 78 T260 54 T330 88" stroke="#FDBA74" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M132 370 Q170 402 204 380 T274 404 T336 368" stroke="#E879F9" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M54 156 C38 182, 66 202, 50 232 C34 262, 66 284, 52 308" stroke="#F97316" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><path d="M406 156 C422 182, 394 202, 410 232 C426 262, 394 284, 408 308" stroke="#A855F7" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><circle cx="230" cy="22" r="4" fill="#F97316"/><circle cx="438" cy="230" r="4" fill="#C084FC"/><circle cx="230" cy="438" r="4" fill="#FDBA74"/><circle cx="22" cy="230" r="4" fill="#A855F7"/></svg></div><div class="kafi-hud-side kafi-hud-left"><span class="kafi-hud-pill">CORE</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-purple"></div></div><span class="kafi-hud-pill">99%</span></div><div class="kafi-hud-side kafi-hud-right"><span class="kafi-hud-pill">SYNC</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-orange"></div></div><span class="kafi-hud-pill">120HZ</span></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
+<div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-nebula-ribbon"></div><div class="kafi-stars"></div><div class="kafi-comet kafi-comet-1"></div><div class="kafi-comet kafi-comet-2"></div><div class="kafi-comet kafi-comet-3"></div><div class="kafi-comet kafi-comet-4"></div><div class="kafi-spark kafi-spark-1"></div><div class="kafi-spark kafi-spark-p kafi-spark-2"></div><div class="kafi-spark kafi-spark-3"></div><div class="kafi-spark kafi-spark-p kafi-spark-4"></div><div class="kafi-spark kafi-spark-5"></div><div class="kafi-spark kafi-spark-p kafi-spark-6"></div><div class="kafi-spark kafi-spark-p kafi-spark-7"></div><div class="kafi-spark kafi-spark-8"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-pulse-ring kafi-pulse-ring-1"></div><div class="kafi-pulse-ring kafi-pulse-ring-2"></div><div class="kafi-center-halo"></div><div class="kafi-center-sphere"></div><svg class="kafi-scribble-inner" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="240" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="120" cy="120" r="94" stroke="url(#kafiInnerGrad)" stroke-width="1.6" stroke-dasharray="12 8 4 8" opacity="0.9"/><path d="M58 120 C70 74, 110 62, 138 88 C164 112, 148 164, 106 160 C72 156, 80 104, 120 98 C150 94, 168 128, 138 148" stroke="url(#kafiInnerGrad)" stroke-width="2.1" stroke-linecap="round" opacity="0.95"/><path d="M88 64 Q120 40 152 68 T176 128 T122 180 T64 138 T88 64" stroke="#FDBA74" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.82"/><path d="M96 118 L112 100 L124 130 L142 108 L150 126" stroke="#F3E8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><ellipse cx="120" cy="120" rx="108" ry="42" transform="rotate(-24 120 120)" stroke="#F97316" stroke-width="1.3" opacity="0.72"/><circle cx="120" cy="26" r="3.5" fill="#FDBA74"/><circle cx="214" cy="120" r="3" fill="#C084FC"/><circle cx="120" cy="214" r="3.5" fill="#F97316"/><circle cx="26" cy="120" r="3" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 460 460" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="460" y2="460" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="230" cy="230" r="168" stroke="url(#kafiOuterGrad)" stroke-width="1.7" stroke-dasharray="26 12 6 12" opacity="0.82"/><circle cx="230" cy="230" r="208" stroke="url(#kafiOuterGrad)" stroke-width="1.4" stroke-dasharray="4 11" opacity="0.72"/><ellipse cx="230" cy="230" rx="220" ry="78" transform="rotate(22 230 230)" stroke="url(#kafiOuterGrad)" stroke-width="1.5" opacity="0.65"/><path d="M230 28 C294 34, 344 66, 376 114 C394 140, 364 162, 384 190 C404 218, 432 220, 426 260" stroke="#F97316" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M230 432 C162 426, 114 392, 84 344 C68 316, 96 294, 76 264 C56 236, 32 232, 40 192" stroke="#C084FC" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M128 90 Q162 56 192 78 T260 54 T330 88" stroke="#FDBA74" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M132 370 Q170 402 204 380 T274 404 T336 368" stroke="#E879F9" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M54 156 C38 182, 66 202, 50 232 C34 262, 66 284, 52 308" stroke="#F97316" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><path d="M406 156 C422 182, 394 202, 410 232 C426 262, 394 284, 408 308" stroke="#A855F7" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><circle cx="230" cy="22" r="4" fill="#F97316"/><circle cx="438" cy="230" r="4" fill="#C084FC"/><circle cx="230" cy="438" r="4" fill="#FDBA74"/><circle cx="22" cy="230" r="4" fill="#A855F7"/></svg></div><div class="kafi-hud-side kafi-hud-left"><span class="kafi-hud-pill">CORE</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-purple"></div></div><span class="kafi-hud-pill">99%</span></div><div class="kafi-hud-side kafi-hud-right"><span class="kafi-hud-pill">SYNC</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-orange"></div></div><span class="kafi-hud-pill">120HZ</span></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
 """
 
 
@@ -1226,6 +1351,45 @@ def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
             "учитывай скрытые детали."
         )
     return f"{base_role} {core_rules}"
+
+def stream_answer_smoothly(text: str, image_b64: str | None = None) -> None:
+    """Плавно выводит ответ по строкам/фразам («по этажам») с курсором, аккуратно закрывая блоки кода."""
+    if image_b64:
+        try:
+            st.image(base64.b64decode(image_b64), caption="Сгенерированное изображение", use_container_width=True)
+        except Exception:
+            pass
+
+    if not text or not text.strip():
+        return
+
+    placeholder = st.empty()
+    lines = text.splitlines(keepends=True)
+    total_chars = len(text)
+
+    # Адаптивная скорость: короткие ответы пишутся по кусочкам слов, длинные — плавно по строкам («по этажам»)
+    if total_chars <= 700:
+        tokens = re.findall(r"\S+\s*|\n", text)
+        step = max(1, len(tokens) // 48)
+        delay = 0.024
+        built = ""
+        for i in range(0, len(tokens), step):
+            built += "".join(tokens[i : i + step])
+            preview = built + ("\n```" if built.count("```") % 2 == 1 else "") + " ▌"
+            placeholder.markdown(preview)
+            time.sleep(delay)
+    else:
+        step = max(1, len(lines) // 42)
+        delay = 0.032 if len(lines) <= 90 else 0.022
+        built = ""
+        for i in range(0, len(lines), step):
+            built += "".join(lines[i : i + step])
+            preview = built + ("\n```" if built.count("```") % 2 == 1 else "") + " ▌"
+            placeholder.markdown(preview)
+            time.sleep(delay)
+
+    placeholder.empty()
+
 
 def render_message_content(msg: dict[str, Any], msg_key: str, is_latest: bool = False) -> None:
     text = msg.get("content", "")
@@ -1825,6 +1989,7 @@ if submission or upgrade_prompt:
         if gen_img_b64:
             new_assistant_msg["generated_image_b64"] = gen_img_b64
 
+        stream_answer_smoothly(answer_text, gen_img_b64)
         render_message_content(new_assistant_msg, f"{active_id}_{len(current_chat['messages'])}", is_latest=True)
 
     current_chat["messages"].append(new_assistant_msg)
@@ -1895,4 +2060,3 @@ def get_mode_summary_lines() -> list[str]:
             f"думает до: {info.get('thinking_code', 0)} токенов)"
         )
     return summary
-    
