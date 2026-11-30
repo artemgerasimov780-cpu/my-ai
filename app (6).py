@@ -2823,12 +2823,18 @@ def try_generate_image_bytes(prompt_text: str) -> tuple[bytes | None, str]:
         seed = secrets.randbelow(999999)
         url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true&seed={seed}"
         req = urllib.request.Request(url, headers={"User-Agent": "KafiStudio/1.0"})
-        with urllib.request.urlopen(req, timeout=22) as resp:
+        with urllib.request.urlopen(req, timeout=18) as resp:
             img_bytes = resp.read()
             if img_bytes and len(img_bytes) > 1500:
                 return (img_bytes, "image/jpeg")
+        return (None, url)
     except Exception:
-        pass
+        try:
+            encoded = urllib.parse.quote(clean_prompt, safe="")
+            seed = secrets.randbelow(999999)
+            return (None, f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true&seed={seed}")
+        except Exception:
+            pass
 
     return (None, "")
 
@@ -2953,9 +2959,13 @@ def detect_task_type(text: str) -> str:
     if not low:
         return "chat"
 
-    # 1) Генерация изображений / фото / артов / обоев
-    img_action = re.search(
-        r"\b(нарисуй|сгенерируй|сгенерь|генерируй|создай|сделай|покажи|выдай|придумай|скинь|дай)\w*",
+    # 1) Генерация изображений / фото / артов / обоев (с учётом опечаток вроде «нарусуй», «наресуй», «рисуй»)
+    draw_verb = re.search(
+        r"\b(нар[иеуы]су\w*|на[иеуы]рсу\w*|рису\w*|порису\w*)\b",
+        low,
+    )
+    gen_verb = re.search(
+        r"\b(сгенер\w*|генер\w*)\b",
         low,
     )
     img_target = re.search(
@@ -2968,12 +2978,7 @@ def detect_task_type(text: str) -> str:
             low,
         )
     )
-    # «нарисуй ...», «фото кота», «картинка машины», «сгенерируй кота» -> генерация картинки
-    if (
-        re.search(r"\bнарисуй\w*", low)
-        or img_target
-        or (re.search(r"\b(сгенерируй|сгенерь|генерируй)\w*", low) and not text_gen_only)
-    ):
+    if draw_verb or img_target or (gen_verb and not text_gen_only):
         if not re.match(r"^(что\s+такое|как\s+сделать|почему|зачем)\b", low):
             return "image_gen"
 
@@ -3122,6 +3127,11 @@ def render_message_content(msg: dict[str, Any], msg_key: str, is_latest: bool = 
         try:
             img_bytes = base64.b64decode(msg["generated_image_b64"])
             st.image(img_bytes, caption="Сгенерированное изображение", use_container_width=True)
+        except Exception:
+            pass
+    elif msg.get("generated_image_url"):
+        try:
+            st.image(msg["generated_image_url"], caption="Сгенерированное изображение", use_container_width=True)
         except Exception:
             pass
 
@@ -3708,15 +3718,18 @@ if submission or upgrade_prompt:
 
     start_ts = time.perf_counter()
     gen_img_b64 = None
+    gen_img_url = None
 
     with st.chat_message("assistant", avatar=AI_AVATAR):
         status_box = st.empty()
 
         if task_type == "image_gen" and user_text.strip():
             render_rgb_countdown(status_box, f"{mode} • Генерирую изображение...", est_sec)
-            img_bytes, _ = try_generate_image_bytes(user_text.strip())
+            img_bytes, img_meta = try_generate_image_bytes(user_text.strip())
             if img_bytes:
                 gen_img_b64 = base64.b64encode(img_bytes).decode("ascii")
+            elif isinstance(img_meta, str) and img_meta.startswith("http"):
+                gen_img_url = img_meta
 
         meta = MODE_META[mode]
         sys_prompt = get_dynamic_system_prompt(
@@ -3781,7 +3794,7 @@ if submission or upgrade_prompt:
 
         elif mode == "⚡ TurboKafi":
             badge = mode
-            if gen_img_b64:
+            if gen_img_b64 or gen_img_url:
                 answer_text = f"Готово! Сгенерировал изображение по запросу: **{user_text.strip()}** ✨"
             else:
                 render_rgb_countdown(status_box, f"TurboKafi • {task_label_ru}", est_sec)
@@ -3806,7 +3819,7 @@ if submission or upgrade_prompt:
 
         else:
             badge = mode
-            if gen_img_b64:
+            if gen_img_b64 or gen_img_url:
                 answer_text = f"Готово! Сгенерировал изображение по запросу: **{user_text.strip()}** ✨"
             else:
                 render_rgb_countdown(status_box, f"{mode} • {task_label_ru}", est_sec)
@@ -3840,6 +3853,8 @@ if submission or upgrade_prompt:
         }
         if gen_img_b64:
             new_assistant_msg["generated_image_b64"] = gen_img_b64
+        elif gen_img_url:
+            new_assistant_msg["generated_image_url"] = gen_img_url
 
         stream_answer_smoothly(answer_text, gen_img_b64)
         render_message_content(new_assistant_msg, f"{active_id}_{len(current_chat['messages'])}", is_latest=True)
