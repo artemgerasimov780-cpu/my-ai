@@ -8,8 +8,6 @@ import base64
 import shutil
 import hashlib
 import zipfile
-import urllib.parse
-import urllib.request
 import concurrent.futures
 from typing import Any, Callable
 import streamlit as st
@@ -508,32 +506,6 @@ div[data-testid="stChatInput"]:focus-within {{
     border-color: rgba(192, 132, 252, 0.85) !important;
 }}
 
-.kafi-auth-card {{
-    background: rgba(24, 17, 36, 0.94);
-    border: 1px solid rgba(168, 85, 247, 0.36);
-    border-radius: 22px;
-    padding: 2rem 1.8rem;
-    max-width: 490px;
-    margin: 3.2rem auto 1.4rem auto;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
-    text-align: center;
-}}
-
-.kafi-auth-title {{
-    font-size: 1.6rem;
-    font-weight: 700;
-    margin-bottom: 0.45rem;
-    background: {t["accent_grad"]};
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}}
-
-.kafi-auth-sub {{
-    font-size: 0.92rem;
-    color: #CBC6DC;
-    margin-bottom: 1.2rem;
-    line-height: 1.48;
-}}
 </style>
 
 <div class="kafi-decor-layer">
@@ -562,24 +534,21 @@ def get_api_key() -> str:
     return get_secret_or_env("GEMINI_API_KEY", "")
 
 
-def get_app_url() -> str:
-    return get_secret_or_env("APP_BASE_URL", "https://ezrntkt3jfqjxnsukq9kpr.streamlit.app").rstrip("/")
+def get_user_session_id() -> str:
+    """Автоматический приватный ID в ссылке (?sid=...) — без регистрации и паролей."""
+    sid = st.query_params.get("sid", "")
+    if isinstance(sid, list):
+        sid = sid[0] if sid else ""
+    sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(sid))
+    if not sid or len(sid) < 8:
+        sid = uuid.uuid4().hex[:14]
+        st.query_params["sid"] = sid
+    return sid
 
 
-def get_google_oauth_config() -> tuple[str, str]:
-    client_id = get_secret_or_env("GOOGLE_CLIENT_ID", "")
-    client_secret = get_secret_or_env("GOOGLE_CLIENT_SECRET", "")
-    return client_id, client_secret
-
-
-def sign_auth_token(email: str) -> str:
-    secret_seed = (get_api_key() or "kafi-studio-seed") + "::google-auth-v2"
-    return hashlib.sha256(f"{secret_seed}::{email.lower().strip()}".encode("utf-8")).hexdigest()[:24]
-
-
-def get_user_profile_file(user_key: str) -> str:
-    digest = hashlib.sha256(f"kafi_user_vault::{user_key}".encode("utf-8")).hexdigest()[:24]
-    return os.path.join(SESSIONS_DIR, f"user_{digest}.json")
+def get_session_file(sid: str) -> str:
+    digest = hashlib.sha256(f"kafi_session_v2::{sid}".encode("utf-8")).hexdigest()[:24]
+    return os.path.join(SESSIONS_DIR, f"session_{digest}.json")
 
 
 def make_empty_chats() -> dict:
@@ -593,74 +562,30 @@ def make_empty_chats() -> dict:
     }
 
 
-def load_user_record(user_key: str, email: str = "", name: str = "", picture: str = "") -> dict:
-    path = get_user_profile_file(user_key)
+def load_session_chats(sid: str) -> dict:
+    path = get_session_file(sid)
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                if isinstance(data, dict) and isinstance(data.get("chats"), dict) and data["chats"]:
-                    if name:
-                        data["name"] = name
-                    if email:
-                        data["email"] = email
-                    if picture:
-                        data["picture"] = picture
-                    for c in data["chats"].values():
+                if isinstance(data, dict) and data:
+                    for c in data.values():
                         c.setdefault("pinned", False)
                         c.setdefault("messages", [])
                         c.setdefault("title", "Без названия")
                     return data
         except Exception:
             pass
-    return {
-        "user_key": user_key,
-        "email": email,
-        "name": name or (email.split("@")[0] if email else "Пользователь"),
-        "picture": picture,
-        "chats": make_empty_chats(),
-    }
+    return make_empty_chats()
 
 
-def save_user_record(record: dict) -> None:
-    user_key = record.get("user_key", "")
-    if not user_key:
-        return
+def save_session_chats(sid: str, chats: dict) -> None:
     try:
-        path = get_user_profile_file(user_key)
+        path = get_session_file(sid)
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(record, f, ensure_ascii=False, indent=2)
+            json.dump(chats, f, ensure_ascii=False, indent=2)
     except Exception:
         pass
-
-
-def exchange_google_code(code: str, client_id: str, client_secret: str, redirect_uri: str) -> dict[str, Any] | None:
-    token_payload = urllib.parse.urlencode({
-        "code": code,
-        "client_id": client_id,
-        "client_secret": client_secret,
-        "redirect_uri": redirect_uri,
-        "grant_type": "authorization_code",
-    }).encode("utf-8")
-    req = urllib.request.Request(
-        "https://oauth2.googleapis.com/token",
-        data=token_payload,
-        headers={"Content-Type": "application/x-www-form-urlencoded"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=14) as resp:
-        token_json = json.loads(resp.read().decode("utf-8"))
-
-    access_token = token_json.get("access_token")
-    if not access_token:
-        return None
-
-    info_req = urllib.request.Request(
-        "https://www.googleapis.com/oauth2/v2/userinfo",
-        headers={"Authorization": f"Bearer {access_token}"},
-    )
-    with urllib.request.urlopen(info_req, timeout=14) as info_resp:
-        return json.loads(info_resp.read().decode("utf-8"))
 
 
 def init_theme_state() -> None:
@@ -675,101 +600,7 @@ def init_theme_state() -> None:
 
 
 init_theme_state()
-
-qp = st.query_params
-google_client_id, google_client_secret = get_google_oauth_config()
-app_base_url = get_app_url()
-
-if "google_user" not in st.session_state:
-    st.session_state.google_user = None
-
-oauth_code = qp.get("code", "")
-if isinstance(oauth_code, list):
-    oauth_code = oauth_code[0] if oauth_code else ""
-
-if oauth_code and google_client_id and google_client_secret and not st.session_state.google_user:
-    try:
-        userinfo = exchange_google_code(oauth_code, google_client_id, google_client_secret, app_base_url)
-        if userinfo and userinfo.get("email"):
-            email = userinfo["email"].strip().lower()
-            name = userinfo.get("name") or email.split("@")[0]
-            picture = userinfo.get("picture") or ""
-            ukey = f"google::{email}"
-            rec = load_user_record(ukey, email=email, name=name, picture=picture)
-            save_user_record(rec)
-            st.session_state.google_user = rec
-            st.query_params.clear()
-            st.query_params["g_user"] = email
-            st.query_params["g_tok"] = sign_auth_token(email)
-            st.rerun()
-    except Exception as exc:
-        st.error(f"Ошибка входа через Google: {exc}")
-
-g_user = qp.get("g_user", "")
-g_tok = qp.get("g_tok", "")
-if isinstance(g_user, list):
-    g_user = g_user[0] if g_user else ""
-if isinstance(g_tok, list):
-    g_tok = g_tok[0] if g_tok else ""
-
-if not st.session_state.google_user and g_user and g_tok:
-    clean_email = g_user.strip().lower()
-    if g_tok == sign_auth_token(clean_email):
-        ukey = f"google::{clean_email}"
-        st.session_state.google_user = load_user_record(ukey, email=clean_email)
-
-if not st.session_state.google_user:
-    st.markdown(
-        """
-        <div class="kafi-auth-card">
-            <div class="kafi-auth-title">✦ Kafi Studio</div>
-            <div class="kafi-auth-sub">
-                Авторизуйся через аккаунт Google, чтобы студия запомнила тебя и сохраняла
-                всю историю чатов, 3D-игр, кода и файлов даже через несколько дней.
-            </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    _, auth_col, _ = st.columns([1, 2.2, 1])
-    with auth_col:
-        if google_client_id and google_client_secret:
-            auth_qs = urllib.parse.urlencode({
-                "client_id": google_client_id,
-                "redirect_uri": app_base_url,
-                "response_type": "code",
-                "scope": "openid email profile",
-                "access_type": "offline",
-                "prompt": "select_account",
-            })
-            st.link_button(
-                "🔵 Войти через Google",
-                f"https://accounts.google.com/o/oauth2/v2/auth?{auth_qs}",
-                use_container_width=True,
-                type="primary",
-            )
-            st.caption("После входа Google вернёт тебя в студию и запомнит аккаунт.")
-        else:
-            st.caption("Вход по аккаунту Google (запоминает твои чаты и историю между сессиями):")
-            with st.form("kafi_google_login_form", clear_on_submit=False):
-                input_email = st.text_input("Google Gmail", placeholder="yourname@gmail.com")
-                ok_login = st.form_submit_button("🔵 Войти через Google и запомнить", use_container_width=True, type="primary")
-                if ok_login:
-                    clean_mail = input_email.strip().lower()
-                    if "@" in clean_mail and "." in clean_mail.split("@")[-1]:
-                        clean_name = clean_mail.split("@")[0]
-                        ukey = f"google::{clean_mail}"
-                        rec = load_user_record(ukey, email=clean_mail, name=clean_name)
-                        save_user_record(rec)
-                        st.session_state.google_user = rec
-                        st.query_params["g_user"] = clean_mail
-                        st.query_params["g_tok"] = sign_auth_token(clean_mail)
-                        st.rerun()
-                    else:
-                        st.warning("Введи корректный адрес Google (например, name@gmail.com).")
-    st.stop()
-
+USER_SID = get_user_session_id()
 
 api_key = get_api_key()
 if not api_key:
@@ -789,12 +620,9 @@ MODEL_LITE = "gemini-3.5-flash-lite"
 MODEL_FAST = "gemini-3.5-flash"
 MODEL_PRO = "gemini-3.5-pro"
 
-user_rec = st.session_state.google_user
-user_key = user_rec["user_key"]
-
-if "chats" not in st.session_state or st.session_state.get("active_user_key") != user_key:
-    st.session_state.chats = user_rec.get("chats") or make_empty_chats()
-    st.session_state.active_user_key = user_key
+if "chats" not in st.session_state or st.session_state.get("loaded_sid") != USER_SID:
+    st.session_state.chats = load_session_chats(USER_SID)
+    st.session_state.loaded_sid = USER_SID
     st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
 
 if "pending_upgrade_prompt" not in st.session_state:
@@ -804,9 +632,7 @@ if "active_view" not in st.session_state:
 
 
 def persist_all() -> None:
-    user_rec["chats"] = st.session_state.chats
-    st.session_state.google_user = user_rec
-    save_user_record(user_rec)
+    save_session_chats(USER_SID, st.session_state.chats)
 
 
 def create_new_chat() -> None:
@@ -836,12 +662,6 @@ def delete_chat(chat_id: str) -> None:
         st.session_state.active_chat_id = list(st.session_state.chats.keys())[-1]
     persist_all()
 
-
-def logout_google() -> None:
-    st.session_state.google_user = None
-    st.session_state.active_user_key = None
-    st.query_params.clear()
-    st.rerun()
 
 
 def extract_code_blocks(markdown_text: str) -> list[tuple[str, str, str]]:
@@ -945,11 +765,7 @@ with st.sidebar:
         """,
         unsafe_allow_html=True,
     )
-    st.caption(f"👤 **{user_rec.get('name', 'Пользователь')}**\n\n`{user_rec.get('email', '')}`")
-    if st.button("🚪 Выйти из аккаунта", use_container_width=True, key="btn_logout"):
-        logout_google()
 
-    st.markdown("---")
     if st.button("✏️  Новый чат", use_container_width=True, key="btn_new_chat"):
         create_new_chat()
         st.rerun()
@@ -965,10 +781,13 @@ with st.sidebar:
 
 
     with st.expander("🎨 Стиль оформления", expanded=False):
+        theme_keys = list(VISUAL_THEMES.keys())
+        if st.session_state.visual_theme not in theme_keys:
+            st.session_state.visual_theme = theme_keys[0]
         selected_theme = st.selectbox(
             "Цветовая тема",
-            list(VISUAL_THEMES.keys()),
-            index=list(VISUAL_THEMES.keys()).index(st.session_state.visual_theme),
+            theme_keys,
+            index=theme_keys.index(st.session_state.visual_theme),
             key="theme_picker_select",
         )
         if selected_theme != st.session_state.visual_theme:
