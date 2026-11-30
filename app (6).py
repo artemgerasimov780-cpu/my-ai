@@ -536,7 +536,7 @@ html, body, [class*="css"] {
     width: 310px;
     height: 310px;
     will-change: transform;
-    animation: kafiSpinCW 19s linear infinite;
+    animation: none;
 }
 
 .kafi-scribble-outer {
@@ -544,7 +544,7 @@ html, body, [class*="css"] {
     width: 600px;
     height: 600px;
     will-change: transform;
-    animation: kafiSpinCCW 30s linear infinite;
+    animation: none;
 }
 
 /* Боковые футуристичные HUD-шкалы интерфейса */
@@ -2912,7 +2912,7 @@ def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
     return f"{base_role} {core_rules}"
 
 def stream_answer_smoothly(text: str, image_b64: str | None = None) -> None:
-    """Плавно выводит ответ по строкам/фразам («по этажам») с курсором, аккуратно закрывая блоки кода."""
+    """Быстрый и лёгкий вывод ответа без блокировки сервера и лагов на слабых устройствах."""
     if image_b64:
         try:
             st.image(base64.b64decode(image_b64), caption="Сгенерированное изображение", use_container_width=True)
@@ -2924,28 +2924,18 @@ def stream_answer_smoothly(text: str, image_b64: str | None = None) -> None:
 
     placeholder = st.empty()
     lines = text.splitlines(keepends=True)
-    total_chars = len(text)
-
-    # Адаптивная скорость: короткие ответы пишутся по кусочкам слов, длинные — плавно по строкам («по этажам»)
-    if total_chars <= 700:
-        tokens = re.findall(r"\S+\s*|\n", text)
-        step = max(1, len(tokens) // 48)
-        delay = 0.024
-        built = ""
-        for i in range(0, len(tokens), step):
-            built += "".join(tokens[i : i + step])
-            preview = built + ("\n```" if built.count("```") % 2 == 1 else "") + " ▌"
-            placeholder.markdown(preview)
-            time.sleep(delay)
-    else:
-        step = max(1, len(lines) // 42)
-        delay = 0.032 if len(lines) <= 90 else 0.022
-        built = ""
-        for i in range(0, len(lines), step):
-            built += "".join(lines[i : i + step])
-            preview = built + ("\n```" if built.count("```") % 2 == 1 else "") + " ▌"
-            placeholder.markdown(preview)
-            time.sleep(delay)
+    steps = min(5, max(2, len(lines)))
+    chunk_size = max(1, (len(lines) + steps - 1) // steps)
+    built = ""
+    for i in range(0, len(lines), chunk_size):
+        built += "".join(lines[i : i + chunk_size])
+        is_last = (i + chunk_size) >= len(lines)
+        if is_last:
+            placeholder.markdown(built)
+        else:
+            fence = "\n```" if built.count("```") % 2 == 1 else ""
+            placeholder.markdown(built + fence + " ▌")
+            time.sleep(0.012)
 
     placeholder.empty()
 
