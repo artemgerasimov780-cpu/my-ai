@@ -108,42 +108,6 @@ MODE_META: dict[str, dict[str, Any]] = {
     },
 }
 
-VISUAL_THEMES: dict[str, dict[str, str]] = {
-    "Фиолетово-Оранжевый Неон": {
-        "bg_primary": "#120B1F",
-        "bg_secondary": "#1C1128",
-        "bg_warm": "#26120B",
-        "purple_glow": "rgba(168, 85, 247, 0.25)",
-        "orange_glow": "rgba(249, 115, 22, 0.23)",
-        "card_bg": "rgba(25, 19, 38, 0.90)",
-        "border_subtle": "rgba(168, 85, 247, 0.22)",
-        "border_hover": "rgba(249, 115, 22, 0.48)",
-        "accent_grad": "linear-gradient(90deg, #F97316 0%, #C084FC 55%, #A855F7 100%)",
-    },
-    "Закатный Кибер-Амбер": {
-        "bg_primary": "#140D18",
-        "bg_secondary": "#211224",
-        "bg_warm": "#2B140A",
-        "purple_glow": "rgba(192, 132, 252, 0.22)",
-        "orange_glow": "rgba(251, 146, 60, 0.26)",
-        "card_bg": "rgba(28, 19, 34, 0.90)",
-        "border_subtle": "rgba(249, 115, 22, 0.24)",
-        "border_hover": "rgba(192, 132, 252, 0.50)",
-        "accent_grad": "linear-gradient(90deg, #FB923C 0%, #F97316 50%, #C084FC 100%)",
-    },
-    "Ультра-Фиолет Студия": {
-        "bg_primary": "#100921",
-        "bg_secondary": "#1A0F33",
-        "bg_warm": "#241118",
-        "purple_glow": "rgba(139, 92, 246, 0.28)",
-        "orange_glow": "rgba(234, 88, 12, 0.18)",
-        "card_bg": "rgba(22, 16, 38, 0.92)",
-        "border_subtle": "rgba(139, 92, 246, 0.26)",
-        "border_hover": "rgba(249, 115, 22, 0.45)",
-        "accent_grad": "linear-gradient(90deg, #A855F7 0%, #8B5CF6 55%, #F97316 100%)",
-    },
-}
-
 SUPPORTED_CODE_EXTENSIONS: dict[str, str] = {
     "python": "py",
     "py": "py",
@@ -193,133 +157,229 @@ TEXT_READABLE_EXTENSIONS: tuple[str, ...] = (
     ".vert", ".rs", ".go", ".java", ".kt", ".swift", ".env.example",
 )
 
-def build_120hz_stylesheet(theme_name: str, smooth_mode: bool = True) -> str:
-    """Формирует CSS с аппаратным ускорением (transform/opacity) для плавности 90-120 Гц."""
-    t = VISUAL_THEMES.get(theme_name, next(iter(VISUAL_THEMES.values())))
-    anim_rule = "animation: kafiAuroraFlow 18s ease-in-out infinite;" if smooth_mode else ""
-    hover_lift = "transform: translateY(-1px);" if smooth_mode else ""
-
-    return f"""<style>
+def build_studio_stylesheet() -> str:
+    """Улучшенный неоновый фон, центральный шар с крутящимися каракулями внутри/снаружи и обводка по краям экрана."""
+    return """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
-*, *::before, *::after {{
+*, *::before, *::after {
     box-sizing: border-box;
-}}
+}
 
-html, body, [class*="css"] {{
+html, body, [class*="css"] {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-}}
+}
 
-@keyframes kafiAuroraFlow {{
-    0% {{ background-position: 0% 25%; }}
-    50% {{ background-position: 100% 75%; }}
-    100% {{ background-position: 0% 25%; }}
-}}
+@keyframes kafiAuroraFlow {
+    0% { background-position: 0% 20%; }
+    50% { background-position: 100% 80%; }
+    100% { background-position: 0% 20%; }
+}
 
-@keyframes kafiFloatOrbA {{
-    0%, 100% {{ transform: translate3d(0px, 0px, 0px) scale(1); }}
-    50% {{ transform: translate3d(26px, -18px, 0px) scale(1.04); }}
-}}
+@keyframes kafiFloatOrbA {
+    0%, 100% { transform: translate3d(0px, 0px, 0px) scale(1); }
+    50% { transform: translate3d(28px, -20px, 0px) scale(1.06); }
+}
 
-@keyframes kafiFloatOrbB {{
-    0%, 100% {{ transform: translate3d(0px, 0px, 0px) scale(1); }}
-    50% {{ transform: translate3d(-24px, 20px, 0px) scale(1.05); }}
-}}
+@keyframes kafiFloatOrbB {
+    0%, 100% { transform: translate3d(0px, 0px, 0px) scale(1); }
+    50% { transform: translate3d(-26px, 22px, 0px) scale(1.06); }
+}
 
-.stApp {{
+@keyframes kafiSpinCW {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes kafiSpinCCW {
+    0% { transform: rotate(360deg); }
+    100% { transform: rotate(0deg); }
+}
+
+@keyframes kafiOrbPulse {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes kafiFrameGlow {
+    0%, 100% {
+        border-color: rgba(168, 85, 247, 0.42);
+        box-shadow: inset 0 0 24px rgba(168, 85, 247, 0.14), 0 0 18px rgba(249, 115, 22, 0.12);
+    }
+    50% {
+        border-color: rgba(249, 115, 22, 0.48);
+        box-shadow: inset 0 0 28px rgba(249, 115, 22, 0.16), 0 0 22px rgba(168, 85, 247, 0.18);
+    }
+}
+
+.stApp {
     background:
-        radial-gradient(circle at 12% 14%, {t["purple_glow"]} 0%, transparent 44%),
-        radial-gradient(circle at 88% 18%, {t["orange_glow"]} 0%, transparent 46%),
-        radial-gradient(circle at 50% 90%, {t["purple_glow"]} 0%, transparent 52%),
-        linear-gradient(135deg, {t["bg_primary"]} 0%, {t["bg_secondary"]} 48%, {t["bg_warm"]} 100%);
-    background-size: 165% 165%;
-    {anim_rule}
+        radial-gradient(circle at 14% 12%, rgba(168, 85, 247, 0.30) 0%, transparent 44%),
+        radial-gradient(circle at 86% 16%, rgba(249, 115, 22, 0.26) 0%, transparent 46%),
+        radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.18) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.16) 0%, transparent 60%),
+        linear-gradient(135deg, #0D0719 0%, #160C28 45%, #23100A 100%);
+    background-size: 170% 170%;
+    animation: kafiAuroraFlow 18s ease-in-out infinite;
     color: #F4F3EF;
-}}
+}
 
 /* Декоративные слои фона без блокировки кликов */
-.kafi-decor-layer {{
+.kafi-decor-layer {
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
-}}
+}
 
-.kafi-orb-purple {{
-    position: absolute;
-    width: 440px;
-    height: 440px;
-    top: -120px;
-    left: -110px;
-    border-radius: 50%;
-    background: radial-gradient(circle, {t["purple_glow"]} 0%, transparent 72%);
-    will-change: transform;
-    animation: kafiFloatOrbA 14s ease-in-out infinite;
-}}
-
-.kafi-orb-orange {{
+.kafi-orb-purple {
     position: absolute;
     width: 480px;
     height: 480px;
-    bottom: -150px;
-    right: -120px;
+    top: -130px;
+    left: -120px;
     border-radius: 50%;
-    background: radial-gradient(circle, {t["orange_glow"]} 0%, transparent 72%);
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.28) 0%, transparent 72%);
+    will-change: transform;
+    animation: kafiFloatOrbA 14s ease-in-out infinite;
+}
+
+.kafi-orb-orange {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    bottom: -160px;
+    right: -130px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(249, 115, 22, 0.26) 0%, transparent 72%);
     will-change: transform;
     animation: kafiFloatOrbB 16s ease-in-out infinite;
-}}
+}
 
-.kafi-accent-rings {{
-    position: absolute;
-    width: 680px;
-    height: 680px;
-    top: 50%;
-    left: 50%;
-    transform: translate3d(-50%, -50%, 0);
-    border-radius: 50%;
-    border: 1px dashed rgba(192, 132, 252, 0.11);
-    box-shadow: inset 0 0 90px rgba(249, 115, 22, 0.04);
-}}
-
-.kafi-grid-overlay {{
+.kafi-stars {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(to right, rgba(168, 85, 247, 0.045) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(249, 115, 22, 0.045) 1px, transparent 1px);
+        radial-gradient(1.5px 1.5px at 18% 24%, rgba(255,255,255,0.45) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 78% 18%, rgba(253,186,116,0.5) 50%, transparent 100%),
+        radial-gradient(2px 2px at 64% 72%, rgba(192,132,252,0.45) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 32% 80%, rgba(255,255,255,0.35) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 88% 58%, rgba(253,186,116,0.4) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 12% 62%, rgba(192,132,252,0.4) 50%, transparent 100%);
+    opacity: 0.75;
+}
+
+.kafi-grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(168, 85, 247, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(249, 115, 22, 0.05) 1px, transparent 1px);
     background-size: 64px 64px;
-    mask-image: radial-gradient(circle at 50% 45%, black 22%, transparent 82%);
-}}
+    mask-image: radial-gradient(circle at 50% 48%, black 26%, transparent 82%);
+}
 
-#MainMenu, footer, header[data-testid="stHeader"] {{
+/* Центральный шар с крутящимися каракулями внутри и снаружи */
+.kafi-center-orb-wrap {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 440px;
+    height: 440px;
+    transform: translate3d(-50%, -50%, 0);
+    pointer-events: none;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.42;
+}
+
+.kafi-center-sphere {
+    position: absolute;
+    width: 176px;
+    height: 176px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(253, 186, 116, 0.65) 0%, rgba(168, 85, 247, 0.50) 46%, rgba(88, 28, 135, 0.35) 78%, rgba(15, 8, 28, 0.05) 100%);
+    box-shadow:
+        0 0 55px rgba(168, 85, 247, 0.48),
+        0 0 95px rgba(249, 115, 22, 0.28),
+        inset -16px -18px 34px rgba(17, 7, 34, 0.75),
+        inset 10px 12px 24px rgba(254, 215, 170, 0.38);
+    animation: kafiOrbPulse 6s ease-in-out infinite;
+}
+
+.kafi-scribble-inner {
+    position: absolute;
+    width: 210px;
+    height: 210px;
+    will-change: transform;
+    animation: kafiSpinCW 20s linear infinite;
+}
+
+.kafi-scribble-outer {
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    will-change: transform;
+    animation: kafiSpinCCW 32s linear infinite;
+}
+
+/* Неоновая обводка по краям экрана + уголки */
+.kafi-screen-frame {
+    position: fixed;
+    inset: 8px;
+    border-radius: 18px;
+    border: 1.5px solid rgba(168, 85, 247, 0.42);
+    pointer-events: none;
+    z-index: 999;
+    animation: kafiFrameGlow 8s ease-in-out infinite;
+}
+
+.kafi-corner {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-color: #F97316;
+    border-style: solid;
+    border-width: 0;
+    opacity: 0.85;
+}
+
+.kafi-corner-tl { top: -1px; left: -1px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 16px; border-color: #C084FC; }
+.kafi-corner-tr { top: -1px; right: -1px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 16px; border-color: #F97316; }
+.kafi-corner-bl { bottom: -1px; left: -1px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 16px; border-color: #F97316; }
+.kafi-corner-br { bottom: -1px; right: -1px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 16px; border-color: #C084FC; }
+
+#MainMenu, footer, header[data-testid="stHeader"] {
     background: transparent !important;
-}}
+}
 
-/* Боковая панель в минималистичном стиле */
-section[data-testid="stSidebar"] {{
-    background-color: #140E20 !important;
-    border-right: 1px solid {t["border_subtle"]} !important;
+/* Боковая панель — чаты расположены снизу, новые сверху -> старые снизу */
+section[data-testid="stSidebar"] {
+    background-color: rgba(18, 12, 30, 0.96) !important;
+    border-right: 1px solid rgba(168, 85, 247, 0.22) !important;
     width: 280px !important;
-}}
+}
 
-section[data-testid="stSidebar"] > div:first-child {{
+section[data-testid="stSidebar"] > div:first-child {
     padding-top: 0.9rem !important;
     padding-left: 0.75rem !important;
     padding-right: 0.75rem !important;
-}}
+}
 
-.kafi-sidebar-brand {{
+.kafi-sidebar-brand {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0.2rem 0.55rem 0.7rem 0.55rem;
-}}
+}
 
-.kafi-sidebar-title {{
+.kafi-sidebar-title {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -327,33 +387,29 @@ section[data-testid="stSidebar"] > div:first-child {{
     font-weight: 700;
     color: #F4F3EF;
     letter-spacing: -0.015em;
-}}
+}
 
-.kafi-sidebar-star {{
-    background: {t["accent_grad"]};
+.kafi-sidebar-star {
+    background: linear-gradient(90deg, #F97316 0%, #C084FC 55%, #A855F7 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     font-size: 1.25rem;
-}}
+}
 
-.kafi-hz-badge {{
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: #FDBA74;
-    background: rgba(249, 115, 22, 0.14);
-    border: 1px solid rgba(249, 115, 22, 0.35);
-    border-radius: 999px;
-    padding: 0.1rem 0.5rem;
-}}
+.kafi-sidebar-spacer {
+    height: 22vh;
+    min-height: 90px;
+}
 
-.kafi-sidebar-section {{
+.kafi-sidebar-section {
     font-size: 0.74rem;
     font-weight: 600;
     color: #A8A3BA;
-    padding: 0.65rem 0.65rem 0.3rem 0.65rem;
-}}
+    padding: 0.55rem 0.65rem 0.3rem 0.65rem;
+    border-top: 1px solid rgba(168, 85, 247, 0.16);
+}
 
-section[data-testid="stSidebar"] button {{
+section[data-testid="stSidebar"] button {
     background: transparent !important;
     border: none !important;
     border-radius: 999px !important;
@@ -366,60 +422,59 @@ section[data-testid="stSidebar"] button {{
     box-shadow: none !important;
     min-height: 36px !important;
     will-change: transform;
-}}
+}
 
-section[data-testid="stSidebar"] button:hover {{
+section[data-testid="stSidebar"] button:hover {
     background-color: rgba(168, 85, 247, 0.16) !important;
     color: #FFFFFF !important;
-    {hover_lift}
-}}
+    transform: translateY(-1px);
+}
 
-section[data-testid="stSidebar"] button[kind="primary"] {{
+section[data-testid="stSidebar"] button[kind="primary"] {
     background: linear-gradient(90deg, rgba(168, 85, 247, 0.28), rgba(249, 115, 22, 0.24)) !important;
     color: #FFFFFF !important;
     font-weight: 600 !important;
-}}
+}
 
-section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {{
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
     background-color: #1D152E !important;
-    border: 1px solid {t["border_subtle"]} !important;
+    border: 1px solid rgba(168, 85, 247, 0.22) !important;
     border-radius: 999px !important;
     color: #F4F3EF !important;
     font-size: 0.84rem !important;
     padding: 0.38rem 0.85rem !important;
     transition: border-color 0.12s ease !important;
-}}
+}
 
-section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {{
+section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
     border-color: #F97316 !important;
-}}
+}
 
-.block-container {{
+.block-container {
     position: relative;
     z-index: 1;
     padding-top: 1.1rem !important;
     padding-bottom: 7.5rem !important;
     max-width: 840px;
-}}
+}
 
-/* Высокоплавные карточки сообщений (120Hz friendly, без тяжёлого blur) */
-div[data-testid="stChatMessage"] {{
-    background-color: {t["card_bg"]};
+div[data-testid="stChatMessage"] {
+    background-color: rgba(24, 17, 38, 0.88);
     border-radius: 16px;
     padding: 0.95rem 1.15rem;
     margin-bottom: 0.8rem;
-    border: 1px solid {t["border_subtle"]};
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(168, 85, 247, 0.22);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.30);
     transition: border-color 0.14s ease, transform 0.14s ease !important;
     will-change: transform;
-}}
+}
 
-div[data-testid="stChatMessage"]:hover {{
-    border-color: {t["border_hover"]};
-    {hover_lift}
-}}
+div[data-testid="stChatMessage"]:hover {
+    border-color: rgba(249, 115, 22, 0.50);
+    transform: translateY(-1px);
+}
 
-.kafi-mode-pill {{
+.kafi-mode-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -431,34 +486,34 @@ div[data-testid="stChatMessage"]:hover {{
     border-radius: 999px;
     padding: 0.14rem 0.68rem;
     margin-bottom: 0.5rem;
-}}
+}
 
-.kafi-mode-pill-ultra {{
+.kafi-mode-pill-ultra {
     color: #F3E8FF;
     background: linear-gradient(90deg, rgba(168, 85, 247, 0.28), rgba(249, 115, 22, 0.24));
     border: 1px solid rgba(192, 132, 252, 0.60);
     box-shadow: 0 0 14px rgba(168, 85, 247, 0.25);
-}}
+}
 
-.kafi-time-tag {{
+.kafi-time-tag {
     opacity: 0.84;
     font-weight: 500;
     font-variant-numeric: tabular-nums;
-}}
+}
 
-pre, code {{
+pre, code {
     font-family: 'JetBrains Mono', monospace !important;
     font-size: 0.84rem !important;
-}}
+}
 
-pre {{
+pre {
     background-color: #110C1B !important;
-    border: 1px solid {t["border_subtle"]} !important;
+    border: 1px solid rgba(168, 85, 247, 0.22) !important;
     border-radius: 12px !important;
     padding: 0.9rem !important;
-}}
+}
 
-div[data-testid="stDownloadButton"] button {{
+div[data-testid="stDownloadButton"] button {
     background: linear-gradient(90deg, rgba(168, 85, 247, 0.22), rgba(249, 115, 22, 0.20)) !important;
     border: 1px solid rgba(249, 115, 22, 0.48) !important;
     color: #F5F4EF !important;
@@ -467,19 +522,19 @@ div[data-testid="stDownloadButton"] button {{
     font-weight: 600 !important;
     transition: transform 0.12s ease, border-color 0.12s ease !important;
     will-change: transform;
-}}
+}
 
-div[data-testid="stDownloadButton"] button:hover {{
+div[data-testid="stDownloadButton"] button:hover {
     border-color: #F97316 !important;
-    {hover_lift}
-}}
+    transform: translateY(-1px);
+}
 
-div[data-testid="stBottom"] {{
-    background: linear-gradient(180deg, rgba(18, 11, 31, 0) 0%, rgba(18, 11, 31, 0.96) 28%, {t["bg_primary"]} 100%) !important;
-    padding-bottom: 0.8rem !important;
-}}
+div[data-testid="stBottom"] {
+    background: linear-gradient(180deg, rgba(13, 7, 25, 0) 0%, rgba(13, 7, 25, 0.95) 28%, #0D0719 100%) !important;
+    padding-bottom: 0.95rem !important;
+}
 
-div[data-testid="stSelectbox"] > div > div {{
+div[data-testid="stSelectbox"] > div > div {
     background-color: #1B142B !important;
     border-radius: 14px !important;
     border: 1px solid rgba(168, 85, 247, 0.42) !important;
@@ -489,30 +544,84 @@ div[data-testid="stSelectbox"] > div > div {{
     color: #F5F4EF !important;
     font-weight: 500;
     transition: border-color 0.12s ease !important;
-}}
+}
 
-div[data-testid="stSelectbox"] > div > div:hover {{
+div[data-testid="stSelectbox"] > div > div:hover {
     border-color: #F97316 !important;
-}}
+}
 
-div[data-testid="stChatInput"] {{
+div[data-testid="stChatInput"] {
     background-color: #1B142B !important;
     border-radius: 16px !important;
     border: 1px solid rgba(249, 115, 22, 0.35) !important;
     transition: border-color 0.12s ease !important;
-}}
+}
 
-div[data-testid="stChatInput"]:focus-within {{
+div[data-testid="stChatInput"]:focus-within {
     border-color: rgba(192, 132, 252, 0.85) !important;
-}}
-
+}
 </style>
 
 <div class="kafi-decor-layer">
     <div class="kafi-orb-purple"></div>
     <div class="kafi-orb-orange"></div>
-    <div class="kafi-accent-rings"></div>
+    <div class="kafi-stars"></div>
     <div class="kafi-grid-overlay"></div>
+
+    <!-- Центральный шар с крутящимися каракулями внутри и снаружи -->
+    <div class="kafi-center-orb-wrap">
+        <div class="kafi-center-sphere"></div>
+
+        <!-- Внутренние крутящиеся каракули и линии -->
+        <svg class="kafi-scribble-inner" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FDBA74"/>
+                    <stop offset="50%" stop-color="#C084FC"/>
+                    <stop offset="100%" stop-color="#F97316"/>
+                </linearGradient>
+            </defs>
+            <circle cx="110" cy="110" r="82" stroke="url(#kafiInnerGrad)" stroke-width="1.4" stroke-dasharray="10 8 3 8" opacity="0.85"/>
+            <path d="M58 110 C68 72, 102 62, 126 84 C148 104, 134 148, 98 144 C70 140, 76 96, 110 92 C136 88, 152 118, 126 134" stroke="url(#kafiInnerGrad)" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/>
+            <path d="M84 62 Q110 42 138 66 T158 118 T112 162 T62 126 T84 62" stroke="#FDBA74" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.75"/>
+            <path d="M92 108 L104 94 L114 118 L128 100 L134 114" stroke="#F3E8FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+            <circle cx="110" cy="28" r="3" fill="#FDBA74"/>
+            <circle cx="192" cy="110" r="2.5" fill="#C084FC"/>
+            <circle cx="110" cy="192" r="3" fill="#F97316"/>
+            <circle cx="28" cy="110" r="2.5" fill="#E9D5FF"/>
+        </svg>
+
+        <!-- Внешние крутящиеся каракули, орбиты и символы -->
+        <svg class="kafi-scribble-outer" viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="420" y2="420" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#A855F7"/>
+                    <stop offset="50%" stop-color="#F97316"/>
+                    <stop offset="100%" stop-color="#EC4899"/>
+                </linearGradient>
+            </defs>
+            <circle cx="210" cy="210" r="146" stroke="url(#kafiOuterGrad)" stroke-width="1.5" stroke-dasharray="22 12 6 12" opacity="0.75"/>
+            <circle cx="210" cy="210" r="184" stroke="url(#kafiOuterGrad)" stroke-width="1.2" stroke-dasharray="4 10" opacity="0.65"/>
+            <path d="M210 34 C265 38, 308 66, 336 106 C352 128, 326 146, 344 170 C362 194, 386 196, 382 230" stroke="#F97316" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+            <path d="M210 386 C150 382, 108 352, 82 310 C68 286, 92 268, 74 242 C56 218, 36 214, 42 180" stroke="#C084FC" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+            <path d="M122 86 Q150 56 176 74 T234 54 T294 84" stroke="#FDBA74" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
+            <path d="M126 334 Q158 362 188 344 T248 364 T302 332" stroke="#E879F9" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/>
+            <path d="M56 146 C42 168, 66 184, 52 210 C38 236, 66 254, 54 274" stroke="#F97316" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+            <path d="M364 146 C378 168, 354 184, 368 210 C382 236, 354 254, 366 274" stroke="#A855F7" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+            <circle cx="210" cy="26" r="3.5" fill="#F97316"/>
+            <circle cx="394" cy="210" r="3.5" fill="#C084FC"/>
+            <circle cx="210" cy="394" r="3.5" fill="#FDBA74"/>
+            <circle cx="26" cy="210" r="3.5" fill="#A855F7"/>
+        </svg>
+    </div>
+</div>
+
+<!-- Обводка по краям экрана -->
+<div class="kafi-screen-frame">
+    <div class="kafi-corner kafi-corner-tl"></div>
+    <div class="kafi-corner kafi-corner-tr"></div>
+    <div class="kafi-corner kafi-corner-bl"></div>
+    <div class="kafi-corner kafi-corner-br"></div>
 </div>
 """
 
@@ -589,14 +698,7 @@ def save_session_chats(sid: str, chats: dict) -> None:
 
 
 def init_theme_state() -> None:
-    if "visual_theme" not in st.session_state:
-        st.session_state.visual_theme = "Фиолетово-Оранжевый Неон"
-    if "smooth_120hz" not in st.session_state:
-        st.session_state.smooth_120hz = True
-    st.markdown(
-        build_120hz_stylesheet(st.session_state.visual_theme, st.session_state.smooth_120hz),
-        unsafe_allow_html=True,
-    )
+    st.markdown(build_studio_stylesheet(), unsafe_allow_html=True)
 
 
 init_theme_state()
@@ -627,8 +729,6 @@ if "chats" not in st.session_state or st.session_state.get("loaded_sid") != USER
 
 if "pending_upgrade_prompt" not in st.session_state:
     st.session_state.pending_upgrade_prompt = None
-if "active_view" not in st.session_state:
-    st.session_state.active_view = "chat"
 
 
 def persist_all() -> None:
@@ -643,7 +743,6 @@ def create_new_chat() -> None:
         "messages": [],
     }
     st.session_state.active_chat_id = cid
-    st.session_state.active_view = "chat"
     persist_all()
 
 
@@ -760,7 +859,6 @@ with st.sidebar:
         """
         <div class="kafi-sidebar-brand">
             <div class="kafi-sidebar-title"><span class="kafi-sidebar-star">✦</span> Kafi Studio</div>
-            
         </div>
         """,
         unsafe_allow_html=True,
@@ -770,39 +868,7 @@ with st.sidebar:
         create_new_chat()
         st.rerun()
 
-    if st.button(
-        "📚  Библиотека",
-        use_container_width=True,
-        type="primary" if st.session_state.active_view == "library" else "secondary",
-        key="btn_library",
-    ):
-        st.session_state.active_view = "library"
-        st.rerun()
-
-
-    with st.expander("🎨 Стиль оформления", expanded=False):
-        theme_keys = list(VISUAL_THEMES.keys())
-        if st.session_state.visual_theme not in theme_keys:
-            st.session_state.visual_theme = theme_keys[0]
-        selected_theme = st.selectbox(
-            "Цветовая тема",
-            theme_keys,
-            index=theme_keys.index(st.session_state.visual_theme),
-            key="theme_picker_select",
-        )
-        if selected_theme != st.session_state.visual_theme:
-            st.session_state.visual_theme = selected_theme
-            st.rerun()
-
-        smooth_toggle = st.toggle(
-            "Плавные анимации",
-            value=st.session_state.smooth_120hz,
-            key="smooth_120hz_toggle",
-        )
-        if smooth_toggle != st.session_state.smooth_120hz:
-            st.session_state.smooth_120hz = smooth_toggle
-            st.rerun()
-
+    st.markdown('<div class="kafi-sidebar-spacer"></div>', unsafe_allow_html=True)
     st.markdown('<div class="kafi-sidebar-section">Сохранённые чаты</div>', unsafe_allow_html=True)
     search_query = st.text_input(
         "Поиск по чатам",
@@ -811,6 +877,7 @@ with st.sidebar:
         key="sidebar_search",
     ).strip().lower()
 
+    # Новые сверху, старые снизу (закреплённые всегда в самом верху)
     all_ids = list(st.session_state.chats.keys())[::-1]
     pinned_ids = [cid for cid in all_ids if st.session_state.chats[cid].get("pinned", False)]
     regular_ids = [cid for cid in all_ids if not st.session_state.chats[cid].get("pinned", False)]
@@ -822,7 +889,7 @@ with st.sidebar:
         if search_query and search_query not in title.lower():
             continue
 
-        is_active = (st.session_state.active_view == "chat") and (cid == st.session_state.active_chat_id)
+        is_active = cid == st.session_state.active_chat_id
         is_pinned = chat_info.get("pinned", False)
 
         c_open, c_pin, c_del = st.columns([5.0, 0.95, 0.95], gap="small")
@@ -837,7 +904,6 @@ with st.sidebar:
                 type="primary" if is_active else "secondary",
             ):
                 st.session_state.active_chat_id = cid
-                st.session_state.active_view = "chat"
                 st.rerun()
         with c_pin:
             if st.button("📍" if is_pinned else "📌", key=f"pin_{cid}", help="Закрепить чат"):
@@ -853,6 +919,17 @@ if active_id not in st.session_state.chats:
     active_id = list(st.session_state.chats.keys())[-1]
     st.session_state.active_chat_id = active_id
 current_chat = st.session_state.chats[active_id]
+
+
+def wants_download_file(text: str) -> bool:
+    """Показывает кнопки скачивания файлов только тогда, когда пользователь сам об этом попросил."""
+    low = (text or "").lower()
+    triggers = (
+        "файл", "скача", "скач", "download", "скинь в виде", "дай в виде",
+        "сохрани в", "экспорт", "выгрузи", "прикрепи файл", "отправь файл",
+        ".py", ".html", ".js", ".css", ".txt", ".json", ".zip",
+    )
+    return any(t in low for t in triggers)
 
 
 def detect_task_type(text: str) -> str:
@@ -943,16 +1020,17 @@ def render_message_content(msg: dict[str, Any], msg_key: str, is_latest: bool = 
     code_blocks = extract_code_blocks(text)
     has_game = False
     if code_blocks:
-        cols = st.columns(min(len(code_blocks), 3))
-        for i, (lang, filename, code_body) in enumerate(code_blocks):
-            with cols[i % 3]:
-                st.download_button(
-                    label=f"⬇️ Скачать {filename}",
-                    data=code_body,
-                    file_name=filename,
-                    mime="text/plain",
-                    key=f"dl_{msg_key}_{i}",
-                )
+        if msg.get("show_download", False):
+            cols = st.columns(min(len(code_blocks), 3))
+            for i, (lang, filename, code_body) in enumerate(code_blocks):
+                with cols[i % 3]:
+                    st.download_button(
+                        label=f"⬇️ Скачать {filename}",
+                        data=code_body,
+                        file_name=filename,
+                        mime="text/plain",
+                        key=f"dl_{msg_key}_{i}",
+                    )
         for i, (lang, filename, code_body) in enumerate(code_blocks):
             if is_playable_3d_or_game_html(lang, code_body):
                 has_game = True
@@ -1169,7 +1247,7 @@ def run_export_9_ultra(
     backup_cfg = types.GenerateContentConfig(system_instruction=base_sys)
 
     # Этапы 1-3: Carbon, Pro и Hydrogen параллельно формируют решения
-    render_rgb_countdown(status_box, "Export 9 Ultra • Этапы 1–3/9: Carbon, Pro и Hydrogen думают...", est_sec)
+    render_rgb_countdown(status_box, "Export 9 Ultra • Этапы 1–3/9: Глубокий анализ задачи...", est_sec)
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         f1 = pool.submit(generate_reliable, [(MODEL_FAST, carbon_cfg, 30), (MODEL_LITE, backup_cfg, 16)], contents)
         f2 = pool.submit(generate_reliable, [(MODEL_PRO, pro_cfg, 42), (MODEL_FAST, carbon_cfg, 28), (MODEL_LITE, backup_cfg, 16)], contents)
@@ -1189,7 +1267,7 @@ def run_export_9_ultra(
     ans_4_web = generate_reliable([(MODEL_FAST, hydrogen_cfg, 28), (MODEL_LITE, backup_cfg, 16)], web_contents)
 
     # Этап 5: Сравнение ответов Carbon, Pro и Hydrogen и поиск слабых мест
-    render_rgb_countdown(status_box, "Export 9 Ultra • Этап 5/9: Сравниваю ответы Carbon, Pro и Hydrogen...", 18)
+    render_rgb_countdown(status_box, "Export 9 Ultra • Этап 5/9: Сравниваю варианты и ищу слабые места...", 18)
     cmp_contents = [
         types.Content(
             role="user",
@@ -1272,35 +1350,6 @@ def run_export_9_ultra(
             if candidate and not candidate.startswith("Сервер временно перегружен"):
                 return candidate
     return final_ans
-
-if st.session_state.active_view == "library":
-    st.markdown("### 📚 Библиотека 3D-игр и кода")
-    found_any = False
-    for cid, cdata in list(st.session_state.chats.items())[::-1]:
-        for m_idx, msg in enumerate(cdata.get("messages", [])):
-            if msg["role"] != "assistant":
-                continue
-            blocks = extract_code_blocks(msg.get("content", ""))
-            for b_idx, (lang, filename, code_body) in enumerate(blocks):
-                found_any = True
-                is_game = is_playable_3d_or_game_html(lang, code_body)
-                icon = "🎮" if is_game else "💻"
-                with st.expander(f"{icon} {cdata.get('title', 'Чат')} — {filename}", expanded=False):
-                    st.download_button(
-                        label=f"⬇️ Скачать {filename}",
-                        data=code_body,
-                        file_name=filename,
-                        mime="text/plain",
-                        key=f"lib_dl_{cid}_{m_idx}_{b_idx}",
-                    )
-                    if is_game:
-                        components.html(code_body, height=560, scrolling=False)
-                    else:
-                        st.code(code_body, language=lang or "text")
-    if not found_any:
-        st.caption("Здесь автоматически появятся все игры и файлы кода из твоих сохранённых чатов.")
-    st.stop()
-
 
 total_msgs = len(current_chat["messages"])
 for idx, msg in enumerate(current_chat["messages"]):
@@ -1500,6 +1549,7 @@ if submission or upgrade_prompt:
             "content": answer_text,
             "badge": badge,
             "elapsed": elapsed_sec,
+            "show_download": wants_download_file(user_text),
         }
         if gen_img_b64:
             new_assistant_msg["generated_image_b64"] = gen_img_b64
@@ -1574,3 +1624,4 @@ def get_mode_summary_lines() -> list[str]:
             f"думает до: {info.get('thinking_code', 0)} токенов)"
         )
     return summary
+    
