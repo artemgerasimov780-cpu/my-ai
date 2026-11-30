@@ -3760,4 +3760,3 @@ def get_mode_summary_lines() -> list[str]:
             f"думает до: {info.get('thinking_code', 0)} токенов)"
         )
     return summary
-    
