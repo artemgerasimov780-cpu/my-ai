@@ -18,7 +18,7 @@ from google import genai
 from google.genai import types
 
 st.set_page_config(
-    page_title="Kafi Studio • 120Hz Neural Workspace",
+    page_title="Kafi Studio",
     page_icon="✦",
     layout="centered",
     initial_sidebar_state="expanded",
@@ -111,7 +111,7 @@ MODE_META: dict[str, dict[str, Any]] = {
 }
 
 VISUAL_THEMES: dict[str, dict[str, str]] = {
-    "Фиолетово-Оранжевый Неон (120Hz)": {
+    "Фиолетово-Оранжевый Неон": {
         "bg_primary": "#120B1F",
         "bg_secondary": "#1C1128",
         "bg_warm": "#26120B",
@@ -122,7 +122,7 @@ VISUAL_THEMES: dict[str, dict[str, str]] = {
         "border_hover": "rgba(249, 115, 22, 0.48)",
         "accent_grad": "linear-gradient(90deg, #F97316 0%, #C084FC 55%, #A855F7 100%)",
     },
-    "Закатный Кибер-Амбер (120Hz)": {
+    "Закатный Кибер-Амбер": {
         "bg_primary": "#140D18",
         "bg_secondary": "#211224",
         "bg_warm": "#2B140A",
@@ -133,7 +133,7 @@ VISUAL_THEMES: dict[str, dict[str, str]] = {
         "border_hover": "rgba(192, 132, 252, 0.50)",
         "accent_grad": "linear-gradient(90deg, #FB923C 0%, #F97316 50%, #C084FC 100%)",
     },
-    "Ультра-Фиолет Студия (120Hz)": {
+    "Ультра-Фиолет Студия": {
         "bg_primary": "#100921",
         "bg_secondary": "#1A0F33",
         "bg_warm": "#241118",
@@ -665,7 +665,7 @@ def exchange_google_code(code: str, client_id: str, client_secret: str, redirect
 
 def init_theme_state() -> None:
     if "visual_theme" not in st.session_state:
-        st.session_state.visual_theme = "Фиолетово-Оранжевый Неон (120Hz)"
+        st.session_state.visual_theme = "Фиолетово-Оранжевый Неон"
     if "smooth_120hz" not in st.session_state:
         st.session_state.smooth_120hz = True
     st.markdown(
@@ -722,7 +722,7 @@ if not st.session_state.google_user:
     st.markdown(
         """
         <div class="kafi-auth-card">
-            <div class="kafi-auth-title">✦ Kafi Studio • 120Hz</div>
+            <div class="kafi-auth-title">✦ Kafi Studio</div>
             <div class="kafi-auth-sub">
                 Авторизуйся через аккаунт Google, чтобы студия запомнила тебя и сохраняла
                 всю историю чатов, 3D-игр, кода и файлов даже через несколько дней.
@@ -754,12 +754,11 @@ if not st.session_state.google_user:
             st.caption("Вход по аккаунту Google (запоминает твои чаты и историю между сессиями):")
             with st.form("kafi_google_login_form", clear_on_submit=False):
                 input_email = st.text_input("Google Gmail", placeholder="yourname@gmail.com")
-                input_name = st.text_input("Имя (необязательно)", placeholder="Артём")
                 ok_login = st.form_submit_button("🔵 Войти через Google и запомнить", use_container_width=True, type="primary")
                 if ok_login:
                     clean_mail = input_email.strip().lower()
                     if "@" in clean_mail and "." in clean_mail.split("@")[-1]:
-                        clean_name = input_name.strip() or clean_mail.split("@")[0]
+                        clean_name = clean_mail.split("@")[0]
                         ukey = f"google::{clean_mail}"
                         rec = load_user_record(ukey, email=clean_mail, name=clean_name)
                         save_user_record(rec)
@@ -941,7 +940,7 @@ with st.sidebar:
         """
         <div class="kafi-sidebar-brand">
             <div class="kafi-sidebar-title"><span class="kafi-sidebar-star">✦</span> Kafi Studio</div>
-            <span class="kafi-hz-badge">120Hz</span>
+            
         </div>
         """,
         unsafe_allow_html=True,
@@ -965,7 +964,7 @@ with st.sidebar:
         st.rerun()
 
 
-    with st.expander("🎨 Стиль и 120Hz", expanded=False):
+    with st.expander("🎨 Стиль оформления", expanded=False):
         selected_theme = st.selectbox(
             "Цветовая тема",
             list(VISUAL_THEMES.keys()),
@@ -977,7 +976,7 @@ with st.sidebar:
             st.rerun()
 
         smooth_toggle = st.toggle(
-            "Плавные анимации 90–120Hz",
+            "Плавные анимации",
             value=st.session_state.smooth_120hz,
             key="smooth_120hz_toggle",
         )
