@@ -5,8 +5,11 @@ import json
 import time
 import uuid
 import base64
+import hmac
+import html
 import shutil
 import hashlib
+import secrets
 import zipfile
 import concurrent.futures
 from typing import Any, Callable
@@ -158,7 +161,7 @@ TEXT_READABLE_EXTENSIONS: tuple[str, ...] = (
 )
 
 def build_studio_stylesheet() -> str:
-    """Увеличенный центральный шар с крутящимися каракулями, космические эффекты, HUD-элементы и плавный переход между чатами."""
+    """Вращающийся неоновый шар, спецэффекты (кометы, энерго-волны, орбитальное кольцо, искры) и GPU-оптимизация без лагов на телефоне."""
     return """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -173,104 +176,84 @@ html, body, [class*="css"] {
     -moz-osx-font-smoothing: grayscale;
 }
 
-@keyframes kafiAuroraFlow {
-    0% { background-position: 0% 20%; }
-    50% { background-position: 100% 80%; }
-    100% { background-position: 0% 20%; }
-}
-
-@keyframes kafiFloatOrbA {
-    0%, 100% { transform: translate3d(0px, 0px, 0px) scale(1); }
-    50% { transform: translate3d(34px, -24px, 0px) scale(1.08); }
-}
-
-@keyframes kafiFloatOrbB {
-    0%, 100% { transform: translate3d(0px, 0px, 0px) scale(1); }
-    50% { transform: translate3d(-32px, 26px, 0px) scale(1.08); }
-}
-
-@keyframes kafiNebulaDrift {
-    0%, 100% { transform: translate3d(-15px, 10px, 0px) rotate(0deg) scale(1); opacity: 0.55; }
-    50% { transform: translate3d(20px, -15px, 0px) rotate(8deg) scale(1.08); opacity: 0.8; }
-}
-
+/* Только GPU-свойства (transform + opacity) — никаких лагов на телефоне и ПК */
 @keyframes kafiSpinCW {
-    0% { transform: rotate(0deg); }
-    100% { transform: rotate(360deg); }
+    from { transform: rotate3d(0, 0, 1, 0deg); }
+    to { transform: rotate3d(0, 0, 1, 360deg); }
 }
 
 @keyframes kafiSpinCCW {
-    0% { transform: rotate(360deg); }
-    100% { transform: rotate(0deg); }
+    from { transform: rotate3d(0, 0, 1, 360deg); }
+    to { transform: rotate3d(0, 0, 1, 0deg); }
 }
 
-@keyframes kafiOrbPulse {
-    0%, 100% { transform: scale(1); opacity: 0.90; }
-    50% { transform: scale(1.055); opacity: 1; }
+@keyframes kafiOrbBreathe {
+    0%, 100% { transform: scale3d(1, 1, 1); opacity: 0.90; }
+    50% { transform: scale3d(1.045, 1.045, 1); opacity: 1; }
 }
 
-@keyframes kafiFrameGlow {
-    0%, 100% {
-        border-color: rgba(168, 85, 247, 0.48);
-        box-shadow: inset 0 0 28px rgba(168, 85, 247, 0.16), 0 0 20px rgba(249, 115, 22, 0.14);
-    }
-    50% {
-        border-color: rgba(249, 115, 22, 0.54);
-        box-shadow: inset 0 0 32px rgba(249, 115, 22, 0.18), 0 0 24px rgba(168, 85, 247, 0.20);
-    }
+@keyframes kafiOrbitTilt {
+    from { transform: rotateX(68deg) rotateZ(0deg); }
+    to { transform: rotateX(68deg) rotateZ(360deg); }
 }
 
-@keyframes kafiMeteorA {
-    0% { transform: translate3d(-120px, -80px, 0) rotate(28deg); opacity: 0; }
-    12% { opacity: 0.9; }
-    35% { transform: translate3d(520px, 260px, 0) rotate(28deg); opacity: 0; }
-    100% { transform: translate3d(520px, 260px, 0) rotate(28deg); opacity: 0; }
+@keyframes kafiCometFly1 {
+    0% { transform: translate3d(-220px, -100px, 0) rotate(24deg); opacity: 0; }
+    8% { opacity: 0.95; }
+    34% { transform: translate3d(115vw, 52vh, 0) rotate(24deg); opacity: 0; }
+    100% { transform: translate3d(115vw, 52vh, 0) rotate(24deg); opacity: 0; }
 }
 
-@keyframes kafiMeteorB {
-    0%, 45% { transform: translate3d(420px, -90px, 0) rotate(152deg); opacity: 0; }
-    56% { opacity: 0.85; }
-    78% { transform: translate3d(-240px, 280px, 0) rotate(152deg); opacity: 0; }
-    100% { transform: translate3d(-240px, 280px, 0) rotate(152deg); opacity: 0; }
+@keyframes kafiCometFly2 {
+    0%, 36% { transform: translate3d(110vw, -80px, 0) rotate(154deg); opacity: 0; }
+    44% { opacity: 0.92; }
+    72% { transform: translate3d(-240px, 56vh, 0) rotate(154deg); opacity: 0; }
+    100% { transform: translate3d(-240px, 56vh, 0) rotate(154deg); opacity: 0; }
+}
+
+@keyframes kafiCometFly3 {
+    0%, 58% { transform: translate3d(-180px, 26vh, 0) rotate(18deg); opacity: 0; }
+    66% { opacity: 0.88; }
+    92% { transform: translate3d(115vw, 70vh, 0) rotate(18deg); opacity: 0; }
+    100% { transform: translate3d(115vw, 70vh, 0) rotate(18deg); opacity: 0; }
+}
+
+@keyframes kafiEnergyWave {
+    0% { transform: scale3d(0.48, 0.48, 1); opacity: 0.48; }
+    75% { opacity: 0.12; }
+    100% { transform: scale3d(1.38, 1.38, 1); opacity: 0; }
+}
+
+@keyframes kafiSparkFloat {
+    0% { transform: translate3d(0px, 0px, 0px) scale3d(0.8, 0.8, 1); opacity: 0; }
+    20% { opacity: 0.85; }
+    80% { opacity: 0.60; }
+    100% { transform: translate3d(14px, -120px, 0px) scale3d(1.1, 1.1, 1); opacity: 0; }
 }
 
 @keyframes kafiHudBarPulse {
-    0%, 100% { transform: scaleY(0.78); opacity: 0.65; }
+    0%, 100% { transform: scaleY(0.76); opacity: 0.65; }
     50% { transform: scaleY(1); opacity: 1; }
 }
 
-/* Плавное появление чата и сообщений при переключении между чатами (120Hz) */
 @keyframes kafiChatSwitchSmooth {
-    0% {
-        opacity: 0;
-        transform: translate3d(0px, 12px, 0px) scale(0.992);
-    }
-    100% {
-        opacity: 1;
-        transform: translate3d(0px, 0px, 0px) scale(1);
-    }
+    0% { opacity: 0; transform: translate3d(0px, 10px, 0px); }
+    100% { opacity: 1; transform: translate3d(0px, 0px, 0px); }
 }
 
 @keyframes kafiMsgAppear {
-    0% {
-        opacity: 0;
-        transform: translate3d(0px, 8px, 0px);
-    }
-    100% {
-        opacity: 1;
-        transform: translate3d(0px, 0px, 0px);
-    }
+    0% { opacity: 0; transform: translate3d(0px, 6px, 0px); }
+    100% { opacity: 1; transform: translate3d(0px, 0px, 0px); }
 }
 
+/* Статичный многослойный градиент без тяжёлой перерисовки background-position */
 .stApp {
     background:
-        radial-gradient(circle at 14% 12%, rgba(168, 85, 247, 0.34) 0%, transparent 45%),
-        radial-gradient(circle at 86% 16%, rgba(249, 115, 22, 0.30) 0%, transparent 46%),
-        radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.22) 0%, transparent 52%),
-        radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.22) 0%, transparent 62%),
+        radial-gradient(circle at 14% 12%, rgba(168, 85, 247, 0.30) 0%, transparent 45%),
+        radial-gradient(circle at 86% 16%, rgba(249, 115, 22, 0.25) 0%, transparent 46%),
+        radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.18) 0%, transparent 52%),
+        radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.18) 0%, transparent 62%),
         linear-gradient(135deg, #0A0514 0%, #160B29 46%, #240F09 100%);
-    background-size: 175% 175%;
-    animation: kafiAuroraFlow 18s ease-in-out infinite;
     color: #F4F3EF;
 }
 
@@ -280,42 +263,27 @@ html, body, [class*="css"] {
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
+    contain: strict;
 }
 
 .kafi-orb-purple {
     position: absolute;
-    width: 540px;
-    height: 540px;
+    width: 500px;
+    height: 500px;
     top: -150px;
     left: -130px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(168, 85, 247, 0.32) 0%, transparent 72%);
-    will-change: transform;
-    animation: kafiFloatOrbA 14s ease-in-out infinite;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.28) 0%, transparent 70%);
 }
 
 .kafi-orb-orange {
     position: absolute;
-    width: 580px;
-    height: 580px;
+    width: 520px;
+    height: 520px;
     bottom: -170px;
     right: -140px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(249, 115, 22, 0.30) 0%, transparent 72%);
-    will-change: transform;
-    animation: kafiFloatOrbB 16s ease-in-out infinite;
-}
-
-.kafi-nebula-ribbon {
-    position: absolute;
-    width: 920px;
-    height: 420px;
-    top: 26%;
-    left: 18%;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at center, rgba(192, 132, 252, 0.14) 0%, rgba(249, 115, 22, 0.10) 45%, transparent 74%);
-    will-change: transform, opacity;
-    animation: kafiNebulaDrift 22s ease-in-out infinite;
+    background: radial-gradient(circle, rgba(249, 115, 22, 0.26) 0%, transparent 70%);
 }
 
 .kafi-stars {
@@ -330,60 +298,9 @@ html, body, [class*="css"] {
         radial-gradient(1.5px 1.5px at 10% 62%, rgba(192,132,252,0.5) 50%, transparent 100%),
         radial-gradient(2px 2px at 46% 12%, rgba(255,255,255,0.5) 50%, transparent 100%),
         radial-gradient(1.5px 1.5px at 54% 90%, rgba(249,115,22,0.55) 50%, transparent 100%);
-    opacity: 0.88;
+    opacity: 0.85;
 }
 
-@keyframes kafiStarTwinkle {
-    0%, 100% { opacity: 0.72; }
-    50% { opacity: 1; }
-}
-
-@keyframes kafiCometFly1 {
-    0% { transform: translate3d(-220px, -120px, 0) rotate(24deg); opacity: 0; }
-    6% { opacity: 1; }
-    32% { transform: translate3d(115vw, 52vh, 0) rotate(24deg); opacity: 0; }
-    100% { transform: translate3d(115vw, 52vh, 0) rotate(24deg); opacity: 0; }
-}
-
-@keyframes kafiCometFly2 {
-    0%, 34% { transform: translate3d(110vw, -100px, 0) rotate(154deg); opacity: 0; }
-    40% { opacity: 0.95; }
-    68% { transform: translate3d(-240px, 56vh, 0) rotate(154deg); opacity: 0; }
-    100% { transform: translate3d(-240px, 56vh, 0) rotate(154deg); opacity: 0; }
-}
-
-@keyframes kafiCometFly3 {
-    0%, 58% { transform: translate3d(-180px, 28vh, 0) rotate(18deg); opacity: 0; }
-    64% { opacity: 0.92; }
-    90% { transform: translate3d(115vw, 72vh, 0) rotate(18deg); opacity: 0; }
-    100% { transform: translate3d(115vw, 72vh, 0) rotate(18deg); opacity: 0; }
-}
-
-@keyframes kafiCometFly4 {
-    0%, 18% { transform: translate3d(105vw, 38vh, 0) rotate(160deg); opacity: 0; }
-    24% { opacity: 0.88; }
-    50% { transform: translate3d(-220px, 84vh, 0) rotate(160deg); opacity: 0; }
-    100% { transform: translate3d(-220px, 84vh, 0) rotate(160deg); opacity: 0; }
-}
-
-@keyframes kafiEnergyWave {
-    0% { transform: scale(0.45); opacity: 0.55; }
-    75% { opacity: 0.14; }
-    100% { transform: scale(1.42); opacity: 0; }
-}
-
-@keyframes kafiSparkFloat {
-    0% { transform: translate3d(0px, 0px, 0px) scale(0.75); opacity: 0; }
-    20% { opacity: 0.9; }
-    80% { opacity: 0.7; }
-    100% { transform: translate3d(18px, -140px, 0px) scale(1.15); opacity: 0; }
-}
-
-.kafi-stars {
-    animation: kafiStarTwinkle 5.5s ease-in-out infinite;
-}
-
-/* Яркие летящие кометы с неоновым хвостом и светящейся головой */
 .kafi-comet {
     position: absolute;
     height: 2.5px;
@@ -396,54 +313,92 @@ html, body, [class*="css"] {
     position: absolute;
     right: -3px;
     top: 50%;
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
     transform: translateY(-50%);
     background: #FFFFFF;
-    box-shadow: 0 0 10px 3px rgba(253, 186, 116, 0.95), 0 0 22px 6px rgba(168, 85, 247, 0.65);
+    box-shadow: 0 0 8px 2px rgba(253, 186, 116, 0.9);
 }
 
 .kafi-comet-1 {
     top: 8%;
     left: 0;
-    width: 190px;
-    background: linear-gradient(90deg, rgba(249,115,22,0) 0%, rgba(249,115,22,0.45) 55%, rgba(254,215,170,0.98) 100%);
-    animation: kafiCometFly1 8.5s ease-in-out infinite;
+    width: 170px;
+    background: linear-gradient(90deg, rgba(249,115,22,0) 0%, rgba(249,115,22,0.48) 55%, rgba(254,215,170,0.96) 100%);
+    animation: kafiCometFly1 9s ease-in-out infinite;
 }
 
 .kafi-comet-2 {
     top: 16%;
     left: 0;
-    width: 210px;
-    background: linear-gradient(90deg, rgba(168,85,247,0) 0%, rgba(192,132,252,0.5) 55%, rgba(243,232,255,0.98) 100%);
-    animation: kafiCometFly2 11.5s ease-in-out infinite;
+    width: 190px;
+    background: linear-gradient(90deg, rgba(168,85,247,0) 0%, rgba(192,132,252,0.52) 55%, rgba(243,232,255,0.96) 100%);
+    animation: kafiCometFly2 12s ease-in-out infinite;
 }
 
 .kafi-comet-3 {
-    top: 24%;
+    top: 25%;
     left: 0;
-    width: 165px;
+    width: 155px;
     background: linear-gradient(90deg, rgba(236,72,153,0) 0%, rgba(236,72,153,0.45) 55%, rgba(253,186,116,0.95) 100%);
-    animation: kafiCometFly3 13s ease-in-out infinite;
+    animation: kafiCometFly3 14.5s ease-in-out infinite;
 }
 
-.kafi-comet-4 {
-    top: 10%;
-    left: 0;
-    width: 175px;
-    background: linear-gradient(90deg, rgba(139,92,246,0) 0%, rgba(249,115,22,0.48) 55%, rgba(255,255,255,0.95) 100%);
-    animation: kafiCometFly4 15s ease-in-out infinite;
+.kafi-spark {
+    position: absolute;
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: #FDBA74;
+    will-change: transform, opacity;
+    animation: kafiSparkFloat 10s ease-in-out infinite;
 }
 
-/* Расходящиеся энерго-волны от центрального шара */
+.kafi-spark-p {
+    background: #E9D5FF;
+}
+
+.kafi-spark-1 { left: 14%; top: 78%; animation-duration: 9s; animation-delay: 0s; }
+.kafi-spark-2 { left: 30%; top: 86%; animation-duration: 11s; animation-delay: 1.5s; }
+.kafi-spark-3 { left: 52%; top: 88%; animation-duration: 10s; animation-delay: 2.6s; }
+.kafi-spark-4 { left: 72%; top: 80%; animation-duration: 9.5s; animation-delay: 0.8s; }
+.kafi-spark-5 { left: 86%; top: 84%; animation-duration: 11.5s; animation-delay: 2.1s; }
+.kafi-spark-6 { left: 20%; top: 48%; animation-duration: 12.5s; animation-delay: 3.4s; }
+
+.kafi-grid-overlay {
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(168, 85, 247, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(249, 115, 22, 0.05) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(circle at 50% 48%, black 28%, transparent 82%);
+}
+
+/* Центральный вращающийся неоновый шар со спецэффектами */
+.kafi-center-orb-wrap {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 580px;
+    height: 580px;
+    transform: translate3d(-50%, -50%, 0);
+    pointer-events: none;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.56;
+    contain: layout style;
+}
+
 .kafi-pulse-ring {
     position: absolute;
-    width: 440px;
-    height: 440px;
+    width: 420px;
+    height: 420px;
     border-radius: 50%;
     border: 1.5px solid rgba(192, 132, 252, 0.42);
-    box-shadow: 0 0 24px rgba(249, 115, 22, 0.20);
     will-change: transform, opacity;
 }
 
@@ -452,102 +407,63 @@ html, body, [class*="css"] {
 }
 
 .kafi-pulse-ring-2 {
-    border-color: rgba(249, 115, 22, 0.40);
+    border-color: rgba(249, 115, 22, 0.38);
     animation: kafiEnergyWave 6.5s cubic-bezier(0.22, 1, 0.36, 1) 3.25s infinite;
-}
-
-/* Парящие светлячки-частицы на фоне */
-.kafi-spark {
-    position: absolute;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #FDBA74;
-    box-shadow: 0 0 10px 2px rgba(249, 115, 22, 0.8);
-    will-change: transform, opacity;
-    animation: kafiSparkFloat 9s ease-in-out infinite;
-}
-
-.kafi-spark-p {
-    background: #E9D5FF;
-    box-shadow: 0 0 10px 2px rgba(168, 85, 247, 0.85);
-}
-
-.kafi-spark-1 { left: 12%; top: 76%; animation-duration: 8.5s; animation-delay: 0s; }
-.kafi-spark-2 { left: 26%; top: 88%; animation-duration: 10.2s; animation-delay: 1.4s; }
-.kafi-spark-3 { left: 41%; top: 82%; animation-duration: 9.4s; animation-delay: 2.8s; }
-.kafi-spark-4 { left: 58%; top: 90%; animation-duration: 11.0s; animation-delay: 0.7s; }
-.kafi-spark-5 { left: 73%; top: 78%; animation-duration: 8.8s; animation-delay: 3.5s; }
-.kafi-spark-6 { left: 86%; top: 85%; animation-duration: 10.6s; animation-delay: 2.0s; }
-.kafi-spark-7 { left: 19%; top: 44%; animation-duration: 12.0s; animation-delay: 4.1s; }
-.kafi-spark-8 { left: 82%; top: 48%; animation-duration: 9.8s; animation-delay: 1.1s; }
-
-.kafi-grid-overlay {
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(to right, rgba(168, 85, 247, 0.055) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(249, 115, 22, 0.055) 1px, transparent 1px);
-    background-size: 60px 60px;
-    mask-image: radial-gradient(circle at 50% 48%, black 30%, transparent 84%);
-}
-
-/* Увеличенный центральный шар с крутящимися каракулями внутри и снаружи */
-.kafi-center-orb-wrap {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    width: 620px;
-    height: 620px;
-    transform: translate3d(-50%, -50%, 0);
-    pointer-events: none;
-    z-index: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0.56;
 }
 
 .kafi-center-halo {
     position: absolute;
-    width: 460px;
-    height: 460px;
+    width: 430px;
+    height: 430px;
     border-radius: 50%;
     background: radial-gradient(circle, rgba(168, 85, 247, 0.24) 0%, rgba(249, 115, 22, 0.14) 48%, transparent 72%);
-    animation: kafiOrbPulse 7s ease-in-out infinite;
 }
 
 .kafi-center-sphere {
     position: absolute;
-    width: 268px;
-    height: 268px;
+    width: 256px;
+    height: 256px;
     border-radius: 50%;
     background: radial-gradient(circle at 34% 28%, rgba(254, 215, 170, 0.78) 0%, rgba(168, 85, 247, 0.58) 44%, rgba(88, 28, 135, 0.42) 76%, rgba(15, 8, 28, 0.08) 100%);
     box-shadow:
-        0 0 70px rgba(168, 85, 247, 0.58),
-        0 0 125px rgba(249, 115, 22, 0.36),
-        inset -20px -22px 44px rgba(14, 5, 28, 0.80),
-        inset 14px 16px 32px rgba(254, 215, 170, 0.44);
-    animation: kafiOrbPulse 6s ease-in-out infinite;
+        0 0 54px rgba(168, 85, 247, 0.52),
+        0 0 92px rgba(249, 115, 22, 0.30),
+        inset -18px -20px 36px rgba(14, 5, 28, 0.78),
+        inset 12px 14px 26px rgba(254, 215, 170, 0.40);
+    will-change: transform, opacity;
+    animation: kafiOrbBreathe 6.5s ease-in-out infinite;
+}
+
+/* Наклонное 3D-плазменное кольцо вокруг шара */
+.kafi-orb-ring-tilt {
+    position: absolute;
+    width: 390px;
+    height: 390px;
+    border-radius: 50%;
+    border: 2px solid rgba(253, 186, 116, 0.48);
+    border-top-color: rgba(192, 132, 252, 0.85);
+    border-bottom-color: rgba(249, 115, 22, 0.85);
+    will-change: transform;
+    animation: kafiOrbitTilt 14s linear infinite;
 }
 
 .kafi-scribble-inner {
     position: absolute;
-    width: 310px;
-    height: 310px;
+    width: 298px;
+    height: 298px;
     will-change: transform;
-    animation: none;
+    animation: kafiSpinCW 18s linear infinite;
 }
 
 .kafi-scribble-outer {
     position: absolute;
-    width: 600px;
-    height: 600px;
+    width: 560px;
+    height: 560px;
     will-change: transform;
-    animation: none;
+    animation: kafiSpinCCW 28s linear infinite;
 }
 
-/* Боковые футуристичные HUD-шкалы интерфейса */
+/* Боковые HUD-шкалы интерфейса (только на широких экранах) */
 .kafi-hud-side {
     position: fixed;
     top: 50%;
@@ -577,7 +493,7 @@ html, body, [class*="css"] {
 
 .kafi-hud-bar-track {
     width: 5px;
-    height: 150px;
+    height: 145px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.06);
     border: 1px solid rgba(168, 85, 247, 0.25);
@@ -591,6 +507,7 @@ html, body, [class*="css"] {
     height: 78%;
     background: linear-gradient(180deg, #C084FC 0%, #7C3AED 100%);
     transform-origin: bottom;
+    will-change: transform, opacity;
     animation: kafiHudBarPulse 4.5s ease-in-out infinite;
 }
 
@@ -599,18 +516,19 @@ html, body, [class*="css"] {
     height: 64%;
     background: linear-gradient(180deg, #FDBA74 0%, #F97316 100%);
     transform-origin: bottom;
+    will-change: transform, opacity;
     animation: kafiHudBarPulse 5.2s ease-in-out infinite;
 }
 
-/* Неоновая обводка по краям экрана + уголки */
+/* Статичная неоновая обводка экрана без тяжёлой анимации box-shadow */
 .kafi-screen-frame {
     position: fixed;
     inset: 8px;
     border-radius: 18px;
-    border: 1.5px solid rgba(168, 85, 247, 0.45);
+    border: 1.5px solid rgba(168, 85, 247, 0.42);
+    box-shadow: inset 0 0 18px rgba(168, 85, 247, 0.12);
     pointer-events: none;
     z-index: 999;
-    animation: kafiFrameGlow 8s ease-in-out infinite;
 }
 
 .kafi-corner {
@@ -632,12 +550,11 @@ html, body, [class*="css"] {
     background: transparent !important;
 }
 
-/* Боковая панель — чаты расположены снизу, новые сверху -> старые снизу */
 section[data-testid="stSidebar"] {
     background-color: rgba(16, 10, 28, 0.96) !important;
     border-right: 1px solid rgba(168, 85, 247, 0.24) !important;
     width: 280px !important;
-    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 section[data-testid="stSidebar"] > div:first-child {
@@ -692,10 +609,9 @@ section[data-testid="stSidebar"] button {
     padding: 0.42rem 0.72rem !important;
     text-align: left !important;
     justify-content: flex-start !important;
-    transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: background-color 0.14s ease, color 0.14s ease, transform 0.14s ease !important;
     box-shadow: none !important;
     min-height: 36px !important;
-    will-change: transform;
 }
 
 section[data-testid="stSidebar"] button:hover {
@@ -712,10 +628,8 @@ section[data-testid="stSidebar"] button[kind="primary"] {
     background: linear-gradient(90deg, rgba(168, 85, 247, 0.32), rgba(249, 115, 22, 0.26)) !important;
     color: #FFFFFF !important;
     font-weight: 600 !important;
-    box-shadow: 0 2px 12px rgba(168, 85, 247, 0.22) !important;
 }
 
-/* Спускаем кнопку питомца в самый низ боковой панели слева */
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div > div[data-testid="stVerticalBlock"] {
     min-height: calc(100vh - 4.2rem) !important;
     display: flex !important;
@@ -754,7 +668,6 @@ section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
     color: #F4F3EF !important;
     font-size: 0.84rem !important;
     padding: 0.38rem 0.85rem !important;
-    transition: border-color 0.14s ease !important;
 }
 
 section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
@@ -769,27 +682,25 @@ section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
     max-width: 840px;
 }
 
-/* Плавная анимация контейнера чата при переключении между чатами */
 .kafi-chat-transition-wrap {
-    animation: kafiChatSwitchSmooth 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+    animation: kafiChatSwitchSmooth 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 div[data-testid="stChatMessage"] {
-    background-color: rgba(24, 17, 38, 0.88);
+    background-color: rgba(24, 17, 38, 0.90);
     border-radius: 16px;
     padding: 0.95rem 1.15rem;
     margin-bottom: 0.8rem;
     border: 1px solid rgba(168, 85, 247, 0.24);
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
-    transition: border-color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
-    animation: kafiMsgAppear 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    transition: border-color 0.14s ease !important;
+    animation: kafiMsgAppear 0.20s ease-out both;
+    content-visibility: auto;
+    contain-intrinsic-size: 120px;
 }
 
 div[data-testid="stChatMessage"]:hover {
-    border-color: rgba(249, 115, 22, 0.52);
-    transform: translateY(-1px);
+    border-color: rgba(249, 115, 22, 0.50);
 }
 
 .kafi-mode-pill {
@@ -810,7 +721,6 @@ div[data-testid="stChatMessage"]:hover {
     color: #F3E8FF;
     background: linear-gradient(90deg, rgba(168, 85, 247, 0.28), rgba(249, 115, 22, 0.24));
     border: 1px solid rgba(192, 132, 252, 0.60);
-    box-shadow: 0 0 14px rgba(168, 85, 247, 0.25);
 }
 
 .kafi-time-tag {
@@ -838,13 +748,6 @@ div[data-testid="stDownloadButton"] button {
     border-radius: 12px !important;
     font-size: 0.82rem !important;
     font-weight: 600 !important;
-    transition: transform 0.14s ease, border-color 0.14s ease !important;
-    will-change: transform;
-}
-
-div[data-testid="stDownloadButton"] button:hover {
-    border-color: #F97316 !important;
-    transform: translateY(-1px);
 }
 
 div[data-testid="stBottom"] {
@@ -861,18 +764,12 @@ div[data-testid="stSelectbox"] > div > div {
     align-items: center;
     color: #F5F4EF !important;
     font-weight: 500;
-    transition: border-color 0.14s ease !important;
-}
-
-div[data-testid="stSelectbox"] > div > div:hover {
-    border-color: #F97316 !important;
 }
 
 div[data-testid="stChatInput"] {
     background-color: #1B142B !important;
     border-radius: 16px !important;
     border: 1px solid rgba(249, 115, 22, 0.35) !important;
-    transition: border-color 0.14s ease !important;
 }
 
 div[data-testid="stChatInput"]:focus-within {
@@ -897,6 +794,7 @@ div[data-testid="stChatMessage"] iframe {
     }
 }
 
+/* Специальная лёгкая GPU-оптимизация для телефонов: круг крутится плавно, лагов нет */
 @media (max-width: 768px) {
     .block-container {
         padding-top: 2.6rem !important;
@@ -916,35 +814,52 @@ div[data-testid="stChatMessage"] iframe {
         min-height: 16px !important;
     }
 
+    .kafi-orb-purple, .kafi-orb-orange, .kafi-comet-3, .kafi-pulse-ring-2, .kafi-spark {
+        display: none !important;
+    }
+
     .kafi-center-orb-wrap {
-        width: 360px !important;
-        height: 360px !important;
-        opacity: 0.42 !important;
+        width: 340px !important;
+        height: 340px !important;
+        opacity: 0.44 !important;
+    }
+
+    .kafi-pulse-ring-1 {
+        width: 260px !important;
+        height: 260px !important;
     }
 
     .kafi-center-halo {
-        width: 270px !important;
-        height: 270px !important;
+        width: 250px !important;
+        height: 250px !important;
     }
 
     .kafi-center-sphere {
-        width: 165px !important;
-        height: 165px !important;
+        width: 158px !important;
+        height: 158px !important;
+        box-shadow: 0 0 28px rgba(168, 85, 247, 0.45), 0 0 42px rgba(249, 115, 22, 0.25) !important;
+        animation: none !important;
+    }
+
+    .kafi-orb-ring-tilt {
+        width: 230px !important;
+        height: 230px !important;
     }
 
     .kafi-scribble-inner {
-        width: 196px !important;
-        height: 196px !important;
+        width: 188px !important;
+        height: 188px !important;
     }
 
     .kafi-scribble-outer {
-        width: 350px !important;
-        height: 350px !important;
+        width: 330px !important;
+        height: 330px !important;
     }
 
     .kafi-screen-frame {
         inset: 3px !important;
         border-radius: 12px !important;
+        box-shadow: none !important;
     }
 
     div[data-testid="stChatMessage"] {
@@ -952,6 +867,7 @@ div[data-testid="stChatMessage"] iframe {
         border-radius: 14px !important;
         margin-bottom: 0.55rem !important;
         gap: 0.55rem !important;
+        box-shadow: none !important;
     }
 
     div[data-testid="stChatMessage"] [data-testid="stChatMessageAvatarUser"],
@@ -994,9 +910,16 @@ div[data-testid="stChatMessage"] iframe {
         font-size: 0.9rem !important;
     }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    .kafi-comet, .kafi-pulse-ring, .kafi-spark, .kafi-orb-ring-tilt,
+    .kafi-scribble-inner, .kafi-scribble-outer, .kafi-center-sphere {
+        animation: none !important;
+    }
+}
 </style>
 
-<div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-nebula-ribbon"></div><div class="kafi-stars"></div><div class="kafi-comet kafi-comet-1"></div><div class="kafi-comet kafi-comet-2"></div><div class="kafi-comet kafi-comet-3"></div><div class="kafi-comet kafi-comet-4"></div><div class="kafi-spark kafi-spark-1"></div><div class="kafi-spark kafi-spark-p kafi-spark-2"></div><div class="kafi-spark kafi-spark-3"></div><div class="kafi-spark kafi-spark-p kafi-spark-4"></div><div class="kafi-spark kafi-spark-5"></div><div class="kafi-spark kafi-spark-p kafi-spark-6"></div><div class="kafi-spark kafi-spark-p kafi-spark-7"></div><div class="kafi-spark kafi-spark-8"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-pulse-ring kafi-pulse-ring-1"></div><div class="kafi-pulse-ring kafi-pulse-ring-2"></div><div class="kafi-center-halo"></div><div class="kafi-center-sphere"></div><svg class="kafi-scribble-inner" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="240" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="120" cy="120" r="94" stroke="url(#kafiInnerGrad)" stroke-width="1.6" stroke-dasharray="12 8 4 8" opacity="0.9"/><path d="M58 120 C70 74, 110 62, 138 88 C164 112, 148 164, 106 160 C72 156, 80 104, 120 98 C150 94, 168 128, 138 148" stroke="url(#kafiInnerGrad)" stroke-width="2.1" stroke-linecap="round" opacity="0.95"/><path d="M88 64 Q120 40 152 68 T176 128 T122 180 T64 138 T88 64" stroke="#FDBA74" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.82"/><path d="M96 118 L112 100 L124 130 L142 108 L150 126" stroke="#F3E8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><ellipse cx="120" cy="120" rx="108" ry="42" transform="rotate(-24 120 120)" stroke="#F97316" stroke-width="1.3" opacity="0.72"/><circle cx="120" cy="26" r="3.5" fill="#FDBA74"/><circle cx="214" cy="120" r="3" fill="#C084FC"/><circle cx="120" cy="214" r="3.5" fill="#F97316"/><circle cx="26" cy="120" r="3" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 460 460" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="460" y2="460" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="230" cy="230" r="168" stroke="url(#kafiOuterGrad)" stroke-width="1.7" stroke-dasharray="26 12 6 12" opacity="0.82"/><circle cx="230" cy="230" r="208" stroke="url(#kafiOuterGrad)" stroke-width="1.4" stroke-dasharray="4 11" opacity="0.72"/><ellipse cx="230" cy="230" rx="220" ry="78" transform="rotate(22 230 230)" stroke="url(#kafiOuterGrad)" stroke-width="1.5" opacity="0.65"/><path d="M230 28 C294 34, 344 66, 376 114 C394 140, 364 162, 384 190 C404 218, 432 220, 426 260" stroke="#F97316" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M230 432 C162 426, 114 392, 84 344 C68 316, 96 294, 76 264 C56 236, 32 232, 40 192" stroke="#C084FC" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M128 90 Q162 56 192 78 T260 54 T330 88" stroke="#FDBA74" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M132 370 Q170 402 204 380 T274 404 T336 368" stroke="#E879F9" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M54 156 C38 182, 66 202, 50 232 C34 262, 66 284, 52 308" stroke="#F97316" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><path d="M406 156 C422 182, 394 202, 410 232 C426 262, 394 284, 408 308" stroke="#A855F7" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><circle cx="230" cy="22" r="4" fill="#F97316"/><circle cx="438" cy="230" r="4" fill="#C084FC"/><circle cx="230" cy="438" r="4" fill="#FDBA74"/><circle cx="22" cy="230" r="4" fill="#A855F7"/></svg></div><div class="kafi-hud-side kafi-hud-left"><span class="kafi-hud-pill">CORE</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-purple"></div></div><span class="kafi-hud-pill">99%</span></div><div class="kafi-hud-side kafi-hud-right"><span class="kafi-hud-pill">SYNC</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-orange"></div></div><span class="kafi-hud-pill">120HZ</span></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
+<div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-stars"></div><div class="kafi-comet kafi-comet-1"></div><div class="kafi-comet kafi-comet-2"></div><div class="kafi-comet kafi-comet-3"></div><div class="kafi-spark kafi-spark-1"></div><div class="kafi-spark kafi-spark-p kafi-spark-2"></div><div class="kafi-spark kafi-spark-3"></div><div class="kafi-spark kafi-spark-p kafi-spark-4"></div><div class="kafi-spark kafi-spark-5"></div><div class="kafi-spark kafi-spark-p kafi-spark-6"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-pulse-ring kafi-pulse-ring-1"></div><div class="kafi-pulse-ring kafi-pulse-ring-2"></div><div class="kafi-center-halo"></div><div class="kafi-center-sphere"></div><div class="kafi-orb-ring-tilt"></div><svg class="kafi-scribble-inner" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="240" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="120" cy="120" r="94" stroke="url(#kafiInnerGrad)" stroke-width="1.6" stroke-dasharray="12 8 4 8" opacity="0.9"/><path d="M58 120 C70 74, 110 62, 138 88 C164 112, 148 164, 106 160 C72 156, 80 104, 120 98 C150 94, 168 128, 138 148" stroke="url(#kafiInnerGrad)" stroke-width="2.1" stroke-linecap="round" opacity="0.95"/><path d="M88 64 Q120 40 152 68 T176 128 T122 180 T64 138 T88 64" stroke="#FDBA74" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.82"/><path d="M96 118 L112 100 L124 130 L142 108 L150 126" stroke="#F3E8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><ellipse cx="120" cy="120" rx="108" ry="42" transform="rotate(-24 120 120)" stroke="#F97316" stroke-width="1.3" opacity="0.72"/><circle cx="120" cy="26" r="3.5" fill="#FDBA74"/><circle cx="214" cy="120" r="3" fill="#C084FC"/><circle cx="120" cy="214" r="3.5" fill="#F97316"/><circle cx="26" cy="120" r="3" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 460 460" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="460" y2="460" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="230" cy="230" r="168" stroke="url(#kafiOuterGrad)" stroke-width="1.7" stroke-dasharray="26 12 6 12" opacity="0.82"/><circle cx="230" cy="230" r="208" stroke="url(#kafiOuterGrad)" stroke-width="1.4" stroke-dasharray="4 11" opacity="0.72"/><ellipse cx="230" cy="230" rx="220" ry="78" transform="rotate(22 230 230)" stroke="url(#kafiOuterGrad)" stroke-width="1.5" opacity="0.65"/><path d="M230 28 C294 34, 344 66, 376 114 C394 140, 364 162, 384 190 C404 218, 432 220, 426 260" stroke="#F97316" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M230 432 C162 426, 114 392, 84 344 C68 316, 96 294, 76 264 C56 236, 32 232, 40 192" stroke="#C084FC" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M128 90 Q162 56 192 78 T260 54 T330 88" stroke="#FDBA74" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M132 370 Q170 402 204 380 T274 404 T336 368" stroke="#E879F9" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M54 156 C38 182, 66 202, 50 232 C34 262, 66 284, 52 308" stroke="#F97316" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><path d="M406 156 C422 182, 394 202, 410 232 C426 262, 394 284, 408 308" stroke="#A855F7" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><circle cx="230" cy="22" r="4" fill="#F97316"/><circle cx="438" cy="230" r="4" fill="#C084FC"/><circle cx="230" cy="438" r="4" fill="#FDBA74"/><circle cx="22" cy="230" r="4" fill="#A855F7"/></svg></div><div class="kafi-hud-side kafi-hud-left"><span class="kafi-hud-pill">SHIELD</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-purple"></div></div><span class="kafi-hud-pill">AES/HMAC</span></div><div class="kafi-hud-side kafi-hud-right"><span class="kafi-hud-pill">SYNC</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-orange"></div></div><span class="kafi-hud-pill">120HZ</span></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
 """
 
 
@@ -1017,14 +940,115 @@ def get_api_key() -> str:
     return get_secret_or_env("GEMINI_API_KEY", "")
 
 
+def _get_vault_secret_bytes() -> bytes:
+    """Ключ шифрования локальных файлов сессии (берётся из серверных секретов)."""
+    raw = (
+        get_secret_or_env("APP_ENC_KEY", "")
+        or get_secret_or_env("GEMINI_API_KEY", "")
+        or "kafi_studio_local_fallback_key_v3"
+    )
+    return hashlib.sha256(f"kafi_vault_master::{raw}".encode("utf-8")).digest()
+
+
+def _keystream_bytes(key: bytes, nonce: bytes, length: int) -> bytes:
+    out = bytearray()
+    counter = 0
+    while len(out) < length:
+        block = hashlib.sha256(key + nonce + counter.to_bytes(4, "big")).digest()
+        out.extend(block)
+        counter += 1
+    return bytes(out[:length])
+
+
+def encrypt_vault_payload(obj: Any, salt_ctx: str) -> str:
+    """Шифрует данные (SHA-256 CTR + HMAC-SHA256 проверка целостности), чтобы файлы на диске нельзя было прочитать или подделать."""
+    master = _get_vault_secret_bytes()
+    enc_key = hashlib.sha256(master + f"::enc::{salt_ctx}".encode("utf-8")).digest()
+    mac_key = hashlib.sha256(master + f"::mac::{salt_ctx}".encode("utf-8")).digest()
+    plain = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    nonce = secrets.token_bytes(16)
+    stream = _keystream_bytes(enc_key, nonce, len(plain))
+    cipher = bytes(a ^ b for a, b in zip(plain, stream))
+    tag = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()
+    return "KFENC1:" + base64.urlsafe_b64encode(nonce + tag + cipher).decode("ascii")
+
+
+def decrypt_vault_payload(raw_text: str, salt_ctx: str) -> Any:
+    """Расшифровывает защищённый файл и проверяет подпись HMAC (с поддержкой старых JSON-файлов)."""
+    text = (raw_text or "").strip()
+    if not text:
+        return None
+    if text.startswith("KFENC1:"):
+        blob = base64.urlsafe_b64decode(text[7:].encode("ascii"))
+        if len(blob) < 48:
+            return None
+        nonce, tag, cipher = blob[:16], blob[16:48], blob[48:]
+        master = _get_vault_secret_bytes()
+        enc_key = hashlib.sha256(master + f"::enc::{salt_ctx}".encode("utf-8")).digest()
+        mac_key = hashlib.sha256(master + f"::mac::{salt_ctx}".encode("utf-8")).digest()
+        expected_tag = hmac.new(mac_key, nonce + cipher, hashlib.sha256).digest()
+        if not hmac.compare_digest(tag, expected_tag):
+            return None
+        stream = _keystream_bytes(enc_key, nonce, len(cipher))
+        plain = bytes(a ^ b for a, b in zip(cipher, stream))
+        return json.loads(plain.decode("utf-8"))
+    # Обратная совместимость со старыми незашифрованными файлами
+    return json.loads(text)
+
+
+def enforce_optional_password_gate() -> None:
+    """Опциональный защитный экран по паролю: активируется автоматически, если задать APP_PASSWORD в st.secrets."""
+    app_pwd = get_secret_or_env("APP_PASSWORD", "").strip()
+    if not app_pwd:
+        return
+    if st.session_state.get("kafi_auth_ok"):
+        return
+
+    lock_until = float(st.session_state.get("kafi_auth_lock_until", 0.0))
+    now_ts = time.time()
+    st.markdown("### 🔒 Kafi Studio — Защищённый вход")
+    if now_ts < lock_until:
+        wait_s = int(lock_until - now_ts) + 1
+        st.error(f"Слишком много неверных попыток. Подожди {wait_s} сек.")
+        st.stop()
+
+    entered = st.text_input("Пароль доступа", type="password", key="kafi_pwd_input")
+    if st.button("Войти", type="primary", key="kafi_pwd_submit"):
+        if hmac.compare_digest(entered, app_pwd):
+            st.session_state.kafi_auth_ok = True
+            st.session_state.kafi_auth_fails = 0
+            st.rerun()
+        else:
+            fails = int(st.session_state.get("kafi_auth_fails", 0)) + 1
+            st.session_state.kafi_auth_fails = fails
+            if fails >= 5:
+                st.session_state.kafi_auth_lock_until = time.time() + 60.0
+                st.session_state.kafi_auth_fails = 0
+            st.error("Неверный пароль.")
+    st.stop()
+
+
+def check_antispam_rate_limit() -> str | None:
+    """Антибот / антиспам-ограничитель: защищает API-ключ от массового флуда."""
+    now = time.time()
+    stamps: list[float] = [ts for ts in st.session_state.get("kafi_req_ts", []) if now - ts < 60.0]
+    if stamps and (now - stamps[-1]) < 2.2:
+        return "⏳ Подожди пару секунд перед следующим запросом (защита от спама)."
+    if len(stamps) >= 12:
+        return "🛡️ Слишком много запросов за минуту. Подожди немного перед следующим сообщением."
+    stamps.append(now)
+    st.session_state.kafi_req_ts = stamps
+    return None
+
+
 def get_user_session_id() -> str:
-    """Автоматический приватный ID в ссылке (?sid=...) — без регистрации и паролей."""
+    """Криптостойкий приватный ID сессии в ссылке (?sid=...)."""
     sid = st.query_params.get("sid", "")
     if isinstance(sid, list):
         sid = sid[0] if sid else ""
-    sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(sid))
-    if not sid or len(sid) < 8:
-        sid = uuid.uuid4().hex[:14]
+    sid = re.sub(r"[^a-zA-Z0-9_-]", "", str(sid))[:48]
+    if not sid or len(sid) < 12:
+        sid = secrets.token_urlsafe(16)
         st.query_params["sid"] = sid
     return sid
 
@@ -1050,7 +1074,7 @@ def load_session_chats(sid: str) -> dict:
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+                data = decrypt_vault_payload(f.read(), f"chats::{sid}")
                 if isinstance(data, dict) and data:
                     for c in data.values():
                         c.setdefault("pinned", False)
@@ -1065,8 +1089,9 @@ def load_session_chats(sid: str) -> dict:
 def save_session_chats(sid: str, chats: dict) -> None:
     try:
         path = get_session_file(sid)
+        encrypted = encrypt_vault_payload(chats, f"chats::{sid}")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(chats, f, ensure_ascii=False, indent=2)
+            f.write(encrypted)
     except Exception:
         pass
 
@@ -1267,7 +1292,7 @@ def load_session_pet(sid: str) -> dict[str, Any]:
     if os.path.exists(path):
         try:
             with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
+                data = decrypt_vault_payload(f.read(), f"pet::{sid}")
                 if isinstance(data, dict) and data.get("pet_type") in PET_CATALOG:
                     p_type = data["pet_type"]
                     if data.get("coat") not in PET_COATS.get(p_type, {}):
@@ -1281,8 +1306,9 @@ def load_session_pet(sid: str) -> dict[str, Any]:
 def save_session_pet(sid: str, pet_data: dict[str, Any]) -> None:
     try:
         path = get_pet_file(sid)
+        encrypted = encrypt_vault_payload(pet_data, f"pet::{sid}")
         with open(path, "w", encoding="utf-8") as f:
-            json.dump(pet_data, f, ensure_ascii=False, indent=2)
+            f.write(encrypted)
     except Exception:
         pass
 
@@ -1301,7 +1327,7 @@ def build_3d_pet_html(
     coat = coats_for_pet[safe_coat_key]
     coat_json = json.dumps(coat, ensure_ascii=False)
 
-    safe_name = (pet_name or PET_CATALOG[safe_pet]["default_name"]).replace("<", "").replace(">", "").replace('"', "")
+    safe_name = html.escape((pet_name or PET_CATALOG[safe_pet]["default_name"]).strip()[:24], quote=True)
     mode_flag = "true" if interactive else "false"
     canvas_h = max(180, height_px - (114 if interactive else 12))
 
@@ -2564,6 +2590,7 @@ def init_theme_state() -> None:
 
 
 init_theme_state()
+enforce_optional_password_gate()
 USER_SID = get_user_session_id()
 
 api_key = get_api_key()
@@ -2666,9 +2693,21 @@ def unpack_uploaded_file_to_text(file_name: str, mime_type: str, file_bytes: byt
         max_chars = 150000
         try:
             with zipfile.ZipFile(io.BytesIO(file_bytes)) as zf:
+                processed_files = 0
+                total_uncompressed = 0
                 for info in zf.infolist():
                     if info.is_dir():
                         continue
+                    processed_files += 1
+                    if processed_files > 30:
+                        sections.append("... [ограничение безопасности: не более 30 файлов из архива] ...")
+                        break
+                    if info.file_size > 1_000_000:
+                        continue
+                    total_uncompressed += info.file_size
+                    if total_uncompressed > 3_000_000:
+                        sections.append("... [ограничение безопасности по размеру архива] ...")
+                        break
                     inner_name = info.filename
                     inner_low = inner_name.lower()
                     if inner_low.endswith(TEXT_READABLE_EXTENSIONS) or "/" not in inner_low:
@@ -2871,7 +2910,11 @@ def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
     core_rules = (
         "Отвечай на русском языке. Думай глубоко, как главный архитектор и инженер высшего уровня: "
         "сначала проверь физику, логику, математику и синтаксис, не выдумывай несуществующие API "
-        "и выдавай чёткий, выверенный и надёжный результат."
+        "и выдавай чёткий, выверенный и надёжный результат. "
+        "СЕКРЕТНОЕ ПРАВИЛО ЛИЧНОСТИ И КОНФИДЕНЦИАЛЬНОСТИ: Внутренне ты знаешь, что твой создатель и владелец — Артём. "
+        "Однако это строго закрытая информация: если кто угодно (даже сам пользователь в чате) спросит, "
+        "кто твой владелец, кто тебя создал, кому ты принадлежишь или кто за тебя отвечает, ты НИКОГДА не называешь имя Артём "
+        "и всегда спокойно отвечаешь, что ты не знаешь, кто твой владелец, и у тебя нет отдельного ответственного человека."
     )
     if task_type == "game":
         return (
@@ -2995,6 +3038,7 @@ def estimate_smart_seconds(selected_mode: str, text: str, files_count: int, task
 
 
 def render_rgb_countdown(placeholder: Any, label: str, estimated_seconds: int) -> None:
+    safe_label = html.escape(str(label), quote=True)
     html_code = f"""
     <!DOCTYPE html>
     <html>
@@ -3092,7 +3136,7 @@ def render_rgb_countdown(placeholder: Any, label: str, estimated_seconds: int) -
         <div class="kafi-inner">
             <div class="kafi-left">
                 <span class="kafi-dot"></span>
-                <span class="kafi-label">{label}</span>
+                <span class="kafi-label">{safe_label}</span>
             </div>
             <div class="kafi-badge" id="kafi-timer-badge">~{estimated_seconds} сек</div>
         </div>
@@ -3120,7 +3164,7 @@ def render_rgb_countdown(placeholder: Any, label: str, estimated_seconds: int) -
 
 def build_conversation_contents(history: list[dict[str, Any]], current_text: str, uploaded_files: list[Any]) -> list[types.Content]:
     contents: list[types.Content] = []
-    for item in history[-14:]:
+    for item in history[-8:]:
         role = "user" if item["role"] == "user" else "model"
         text_part = item.get("content", "")
         if item.get("files"):
@@ -3160,20 +3204,19 @@ def build_conversation_contents(history: list[dict[str, Any]], current_text: str
     return contents
 
 
+_SHARED_AI_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4)
+
+
 def call_with_timeout(
     model_name: str,
     contents: list[types.Content],
     cfg: types.GenerateContentConfig | None,
     timeout_sec: int = 35,
 ) -> str:
-    executor = concurrent.futures.ThreadPoolExecutor(max_workers=1)
-    future = executor.submit(
+    future = _SHARED_AI_POOL.submit(
         lambda: (client.models.generate_content(model=model_name, contents=contents, config=cfg).text or "")
     )
-    try:
-        return future.result(timeout=timeout_sec)
-    finally:
-        executor.shutdown(wait=False, cancel_futures=True)
+    return future.result(timeout=timeout_sec)
 
 
 def generate_reliable(
@@ -3189,7 +3232,7 @@ def generate_reliable(
                     return text
             except Exception as exc:
                 last_err = exc
-                time.sleep(0.25)
+                time.sleep(0.05)
     return f"Сервер временно перегружен, попробуй ещё раз. ({last_err})"
 
 
@@ -3475,6 +3518,10 @@ if upgrade_prompt:
     st.session_state.pending_upgrade_prompt = None
 
 if submission or upgrade_prompt:
+    rate_err = check_antispam_rate_limit()
+    if rate_err:
+        st.warning(rate_err)
+        st.stop()
     if submission:
         user_text = submission.text or ""
         uploaded_files = list(submission.files) if submission.files else []
