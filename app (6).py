@@ -11,6 +11,8 @@ import shutil
 import hashlib
 import secrets
 import zipfile
+import urllib.parse
+import urllib.request
 import concurrent.futures
 from typing import Any, Callable
 import streamlit as st
@@ -56,7 +58,7 @@ MODE_META: dict[str, dict[str, Any]] = {
         "secondary": "#FB923C",
         "thinking_default": 0,
         "thinking_code": 1024,
-        "use_search": False,
+        "use_search": True,
         "timeout_base": 12,
     },
     "☕ Kafi": {
@@ -66,7 +68,7 @@ MODE_META: dict[str, dict[str, Any]] = {
         "secondary": "#F97316",
         "thinking_default": 512,
         "thinking_code": 2048,
-        "use_search": False,
+        "use_search": True,
         "timeout_base": 18,
     },
     "🌌 Spation": {
@@ -2761,11 +2763,38 @@ def unpack_uploaded_file_to_text(file_name: str, mime_type: str, file_bytes: byt
 
 
 def try_generate_image_bytes(prompt_text: str) -> tuple[bytes | None, str]:
+    """Генерирует реальное изображение: сначала через Gemini Image / Imagen, затем через резервный генератор."""
+    clean_prompt = (prompt_text or "").strip()
+    if not clean_prompt:
+        return (None, "")
+
+    # 1) Нативная генерация изображений через Gemini (если доступна на ключе)
+    for m_name in ("gemini-2.5-flash-image", "gemini-2.0-flash-exp-image-generation"):
+        try:
+            res = client.models.generate_content(
+                model=m_name,
+                contents=f"Generate a high-quality, realistic image: {clean_prompt}",
+                config=types.GenerateContentConfig(response_modalities=["IMAGE", "TEXT"]),
+            )
+            candidates = getattr(res, "candidates", None) or []
+            for cand in candidates:
+                parts = getattr(getattr(cand, "content", None), "parts", None) or []
+                for part in parts:
+                    inline = getattr(part, "inline_data", None)
+                    if inline and getattr(inline, "data", None):
+                        data = inline.data
+                        if isinstance(data, str):
+                            data = base64.b64decode(data)
+                        return (data, getattr(inline, "mime_type", "image/png") or "image/png")
+        except Exception:
+            continue
+
+    # 2) Imagen API
     for m_name in ("imagen-3.0-generate-002", "imagen-4.0-generate-001"):
         try:
             res = client.models.generate_images(
                 model=m_name,
-                prompt=prompt_text,
+                prompt=clean_prompt,
                 config=types.GenerateImagesConfig(
                     number_of_images=1,
                     output_mime_type="image/png",
@@ -2777,6 +2806,30 @@ def try_generate_image_bytes(prompt_text: str) -> tuple[bytes | None, str]:
                     return (img_obj.image_bytes, "image/png")
         except Exception:
             continue
+
+    # 3) Надёжный бесплатный резервный генератор (чтобы картинка создавалась всегда, даже без квоты Imagen)
+    try:
+        en_prompt = clean_prompt
+        try:
+            tr_res = client.models.generate_content(
+                model=MODEL_LITE,
+                contents=f"Translate this image prompt to concise English (only the prompt, no quotes): {clean_prompt}",
+            )
+            if tr_res and tr_res.text and tr_res.text.strip():
+                en_prompt = tr_res.text.strip()[:220]
+        except Exception:
+            pass
+        encoded = urllib.parse.quote(en_prompt, safe="")
+        seed = secrets.randbelow(999999)
+        url = f"https://image.pollinations.ai/prompt/{encoded}?width=1024&height=1024&nologo=true&seed={seed}"
+        req = urllib.request.Request(url, headers={"User-Agent": "KafiStudio/1.0"})
+        with urllib.request.urlopen(req, timeout=22) as resp:
+            img_bytes = resp.read()
+            if img_bytes and len(img_bytes) > 1500:
+                return (img_bytes, "image/jpeg")
+    except Exception:
+        pass
+
     return (None, "")
 
 with st.sidebar:
@@ -2900,17 +2953,29 @@ def detect_task_type(text: str) -> str:
     if not low:
         return "chat"
 
-    # 1) Генерация изображений / артов / обоев
+    # 1) Генерация изображений / фото / артов / обоев
     img_action = re.search(
-        r"\b(нарисуй|сгенерируй|создай|сделай|покажи|выдай|придумай)\w*",
+        r"\b(нарисуй|сгенерируй|сгенерь|генерируй|создай|сделай|покажи|выдай|придумай|скинь|дай)\w*",
         low,
     )
     img_target = re.search(
-        r"\b(картинк\w*|изображен\w*|фото\w*|арт\w*|обои|обоев|иллюстрац\w*|портрет\w*|аватар\w*|логотип\w*|рисунок|рисунк\w*)\b",
+        r"\b(картинк\w*|изображен\w*|фото\w*|фотк\w*|арт\w*|обои|обоев|иллюстрац\w*|портрет\w*|аватар\w*|логотип\w*|рисунок|рисунк\w*)\b",
         low,
     )
-    if re.search(r"\bнарисуй\w*", low) or (img_action and img_target):
-        return "image_gen"
+    text_gen_only = bool(
+        re.search(
+            r"\b(ник\w*|парол\w*|текст\w*|иде\w*|истор\w*|сказк\w*|стих\w*|песн\w*|промпт\w*|назван\w*|список|списк\w*|вопрос\w*|тест\w*|задач\w*|код\w*|скрипт\w*|сайт\w*|игр\w*)\b",
+            low,
+        )
+    )
+    # «нарисуй ...», «фото кота», «картинка машины», «сгенерируй кота» -> генерация картинки
+    if (
+        re.search(r"\bнарисуй\w*", low)
+        or img_target
+        or (re.search(r"\b(сгенерируй|сгенерь|генерируй)\w*", low) and not text_gen_only)
+    ):
+        if not re.match(r"^(что\s+такое|как\s+сделать|почему|зачем)\b", low):
+            return "image_gen"
 
     # 2) Создание 3D/2D игр (только когда реально просят сделать игру, без ложных срабатываний на «который» или «выиграл»)
     create_action = re.search(
@@ -3716,31 +3781,46 @@ if submission or upgrade_prompt:
 
         elif mode == "⚡ TurboKafi":
             badge = mode
-            render_rgb_countdown(status_box, f"TurboKafi • {task_label_ru}", est_sec)
-            turbo_lite_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
-            turbo_fast_cfg = types.GenerateContentConfig(
-                system_instruction=sys_prompt,
-                thinking_config=types.ThinkingConfig(thinking_budget=budget),
-            )
-            answer_text = generate_reliable(
-                [(MODEL_LITE, turbo_lite_cfg, 14 if task_type in ("game", "code") else 9), (MODEL_FAST, turbo_fast_cfg, 16)],
-                contents,
-            )
+            if gen_img_b64:
+                answer_text = f"Готово! Сгенерировал изображение по запросу: **{user_text.strip()}** ✨"
+            else:
+                render_rgb_countdown(status_box, f"TurboKafi • {task_label_ru}", est_sec)
+                turbo_search_cfg = types.GenerateContentConfig(
+                    system_instruction=sys_prompt,
+                    tools=[types.Tool(google_search=types.GoogleSearch())],
+                    thinking_config=types.ThinkingConfig(thinking_budget=budget),
+                )
+                turbo_lite_cfg = types.GenerateContentConfig(
+                    system_instruction=sys_prompt,
+                    tools=[types.Tool(google_search=types.GoogleSearch())],
+                )
+                turbo_bak_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
+                answer_text = generate_reliable(
+                    [
+                        (MODEL_FAST, turbo_search_cfg, 16 if task_type in ("game", "code") else 12),
+                        (MODEL_LITE, turbo_lite_cfg, 12),
+                        (MODEL_LITE, turbo_bak_cfg, 10),
+                    ],
+                    contents,
+                )
 
         else:
             badge = mode
-            render_rgb_countdown(status_box, f"{mode} • {task_label_ru}", est_sec)
-            main_cfg = types.GenerateContentConfig(
-                system_instruction=sys_prompt,
-                tools=[types.Tool(google_search=types.GoogleSearch())] if use_search else None,
-                thinking_config=types.ThinkingConfig(thinking_budget=budget),
-            )
-            bak_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
-            if mode == "👑 Pro Series":
-                chain = [(MODEL_PRO, main_cfg, 34), (MODEL_FAST, bak_cfg, 22), (MODEL_LITE, bak_cfg, 15)]
+            if gen_img_b64:
+                answer_text = f"Готово! Сгенерировал изображение по запросу: **{user_text.strip()}** ✨"
             else:
-                chain = [(MODEL_FAST, main_cfg, 24), (MODEL_LITE, bak_cfg, 15)]
-            answer_text = generate_reliable(chain, contents)
+                render_rgb_countdown(status_box, f"{mode} • {task_label_ru}", est_sec)
+                main_cfg = types.GenerateContentConfig(
+                    system_instruction=sys_prompt,
+                    tools=[types.Tool(google_search=types.GoogleSearch())] if use_search else None,
+                    thinking_config=types.ThinkingConfig(thinking_budget=budget),
+                )
+                bak_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
+                if mode == "👑 Pro Series":
+                    chain = [(MODEL_PRO, main_cfg, 34), (MODEL_FAST, bak_cfg, 22), (MODEL_LITE, bak_cfg, 15)]
+                else:
+                    chain = [(MODEL_FAST, main_cfg, 24), (MODEL_LITE, bak_cfg, 15)]
+                answer_text = generate_reliable(chain, contents)
 
         elapsed_sec = round(time.perf_counter() - start_ts, 1)
         status_box.empty()
