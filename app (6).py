@@ -158,7 +158,7 @@ TEXT_READABLE_EXTENSIONS: tuple[str, ...] = (
 )
 
 def build_studio_stylesheet() -> str:
-    """Улучшенный неоновый фон, центральный шар с крутящимися каракулями внутри/снаружи и обводка по краям экрана."""
+    """Увеличенный центральный шар с крутящимися каракулями, космические эффекты, HUD-элементы и плавный переход между чатами."""
     return """<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -181,12 +181,17 @@ html, body, [class*="css"] {
 
 @keyframes kafiFloatOrbA {
     0%, 100% { transform: translate3d(0px, 0px, 0px) scale(1); }
-    50% { transform: translate3d(28px, -20px, 0px) scale(1.06); }
+    50% { transform: translate3d(34px, -24px, 0px) scale(1.08); }
 }
 
 @keyframes kafiFloatOrbB {
     0%, 100% { transform: translate3d(0px, 0px, 0px) scale(1); }
-    50% { transform: translate3d(-26px, 22px, 0px) scale(1.06); }
+    50% { transform: translate3d(-32px, 26px, 0px) scale(1.08); }
+}
+
+@keyframes kafiNebulaDrift {
+    0%, 100% { transform: translate3d(-15px, 10px, 0px) rotate(0deg) scale(1); opacity: 0.55; }
+    50% { transform: translate3d(20px, -15px, 0px) rotate(8deg) scale(1.08); opacity: 0.8; }
 }
 
 @keyframes kafiSpinCW {
@@ -200,34 +205,75 @@ html, body, [class*="css"] {
 }
 
 @keyframes kafiOrbPulse {
-    0%, 100% { transform: scale(1); opacity: 0.85; }
-    50% { transform: scale(1.06); opacity: 1; }
+    0%, 100% { transform: scale(1); opacity: 0.90; }
+    50% { transform: scale(1.055); opacity: 1; }
 }
 
 @keyframes kafiFrameGlow {
     0%, 100% {
-        border-color: rgba(168, 85, 247, 0.42);
-        box-shadow: inset 0 0 24px rgba(168, 85, 247, 0.14), 0 0 18px rgba(249, 115, 22, 0.12);
+        border-color: rgba(168, 85, 247, 0.48);
+        box-shadow: inset 0 0 28px rgba(168, 85, 247, 0.16), 0 0 20px rgba(249, 115, 22, 0.14);
     }
     50% {
-        border-color: rgba(249, 115, 22, 0.48);
-        box-shadow: inset 0 0 28px rgba(249, 115, 22, 0.16), 0 0 22px rgba(168, 85, 247, 0.18);
+        border-color: rgba(249, 115, 22, 0.54);
+        box-shadow: inset 0 0 32px rgba(249, 115, 22, 0.18), 0 0 24px rgba(168, 85, 247, 0.20);
+    }
+}
+
+@keyframes kafiMeteorA {
+    0% { transform: translate3d(-120px, -80px, 0) rotate(28deg); opacity: 0; }
+    12% { opacity: 0.9; }
+    35% { transform: translate3d(520px, 260px, 0) rotate(28deg); opacity: 0; }
+    100% { transform: translate3d(520px, 260px, 0) rotate(28deg); opacity: 0; }
+}
+
+@keyframes kafiMeteorB {
+    0%, 45% { transform: translate3d(420px, -90px, 0) rotate(152deg); opacity: 0; }
+    56% { opacity: 0.85; }
+    78% { transform: translate3d(-240px, 280px, 0) rotate(152deg); opacity: 0; }
+    100% { transform: translate3d(-240px, 280px, 0) rotate(152deg); opacity: 0; }
+}
+
+@keyframes kafiHudBarPulse {
+    0%, 100% { transform: scaleY(0.78); opacity: 0.65; }
+    50% { transform: scaleY(1); opacity: 1; }
+}
+
+/* Плавное появление чата и сообщений при переключении между чатами (120Hz) */
+@keyframes kafiChatSwitchSmooth {
+    0% {
+        opacity: 0;
+        transform: translate3d(0px, 12px, 0px) scale(0.992);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0px, 0px, 0px) scale(1);
+    }
+}
+
+@keyframes kafiMsgAppear {
+    0% {
+        opacity: 0;
+        transform: translate3d(0px, 8px, 0px);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0px, 0px, 0px);
     }
 }
 
 .stApp {
     background:
-        radial-gradient(circle at 14% 12%, rgba(168, 85, 247, 0.30) 0%, transparent 44%),
-        radial-gradient(circle at 86% 16%, rgba(249, 115, 22, 0.26) 0%, transparent 46%),
-        radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.18) 0%, transparent 50%),
-        radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.16) 0%, transparent 60%),
-        linear-gradient(135deg, #0D0719 0%, #160C28 45%, #23100A 100%);
-    background-size: 170% 170%;
+        radial-gradient(circle at 14% 12%, rgba(168, 85, 247, 0.34) 0%, transparent 45%),
+        radial-gradient(circle at 86% 16%, rgba(249, 115, 22, 0.30) 0%, transparent 46%),
+        radial-gradient(circle at 50% 88%, rgba(236, 72, 153, 0.22) 0%, transparent 52%),
+        radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.22) 0%, transparent 62%),
+        linear-gradient(135deg, #0A0514 0%, #160B29 46%, #240F09 100%);
+    background-size: 175% 175%;
     animation: kafiAuroraFlow 18s ease-in-out infinite;
     color: #F4F3EF;
 }
 
-/* Декоративные слои фона без блокировки кликов */
 .kafi-decor-layer {
     position: fixed;
     inset: 0;
@@ -238,95 +284,197 @@ html, body, [class*="css"] {
 
 .kafi-orb-purple {
     position: absolute;
-    width: 480px;
-    height: 480px;
-    top: -130px;
-    left: -120px;
+    width: 540px;
+    height: 540px;
+    top: -150px;
+    left: -130px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(168, 85, 247, 0.28) 0%, transparent 72%);
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.32) 0%, transparent 72%);
     will-change: transform;
     animation: kafiFloatOrbA 14s ease-in-out infinite;
 }
 
 .kafi-orb-orange {
     position: absolute;
-    width: 520px;
-    height: 520px;
-    bottom: -160px;
-    right: -130px;
+    width: 580px;
+    height: 580px;
+    bottom: -170px;
+    right: -140px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(249, 115, 22, 0.26) 0%, transparent 72%);
+    background: radial-gradient(circle, rgba(249, 115, 22, 0.30) 0%, transparent 72%);
     will-change: transform;
     animation: kafiFloatOrbB 16s ease-in-out infinite;
+}
+
+.kafi-nebula-ribbon {
+    position: absolute;
+    width: 920px;
+    height: 420px;
+    top: 26%;
+    left: 18%;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(192, 132, 252, 0.14) 0%, rgba(249, 115, 22, 0.10) 45%, transparent 74%);
+    will-change: transform, opacity;
+    animation: kafiNebulaDrift 22s ease-in-out infinite;
 }
 
 .kafi-stars {
     position: absolute;
     inset: 0;
     background-image:
-        radial-gradient(1.5px 1.5px at 18% 24%, rgba(255,255,255,0.45) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 78% 18%, rgba(253,186,116,0.5) 50%, transparent 100%),
-        radial-gradient(2px 2px at 64% 72%, rgba(192,132,252,0.45) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 32% 80%, rgba(255,255,255,0.35) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 88% 58%, rgba(253,186,116,0.4) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 12% 62%, rgba(192,132,252,0.4) 50%, transparent 100%);
-    opacity: 0.75;
+        radial-gradient(1.5px 1.5px at 14% 20%, rgba(255,255,255,0.6) 50%, transparent 100%),
+        radial-gradient(2px 2px at 78% 15%, rgba(253,186,116,0.65) 50%, transparent 100%),
+        radial-gradient(2px 2px at 64% 72%, rgba(192,132,252,0.55) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 28% 82%, rgba(255,255,255,0.45) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 88% 58%, rgba(253,186,116,0.5) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 10% 62%, rgba(192,132,252,0.5) 50%, transparent 100%),
+        radial-gradient(2px 2px at 46% 12%, rgba(255,255,255,0.5) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 54% 90%, rgba(249,115,22,0.55) 50%, transparent 100%);
+    opacity: 0.88;
+}
+
+.kafi-meteor-1 {
+    position: absolute;
+    top: 14%;
+    left: 16%;
+    width: 140px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(253,186,116,0), rgba(253,186,116,0.95));
+    border-radius: 999px;
+    will-change: transform, opacity;
+    animation: kafiMeteorA 11s ease-in-out infinite;
+}
+
+.kafi-meteor-2 {
+    position: absolute;
+    top: 22%;
+    right: 18%;
+    width: 160px;
+    height: 2px;
+    background: linear-gradient(90deg, rgba(192,132,252,0), rgba(192,132,252,0.95));
+    border-radius: 999px;
+    will-change: transform, opacity;
+    animation: kafiMeteorB 14s ease-in-out infinite;
 }
 
 .kafi-grid-overlay {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(to right, rgba(168, 85, 247, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(249, 115, 22, 0.05) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(circle at 50% 48%, black 26%, transparent 82%);
+        linear-gradient(to right, rgba(168, 85, 247, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(249, 115, 22, 0.055) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(circle at 50% 48%, black 30%, transparent 84%);
 }
 
-/* Центральный шар с крутящимися каракулями внутри и снаружи */
+/* Увеличенный центральный шар с крутящимися каракулями внутри и снаружи */
 .kafi-center-orb-wrap {
     position: fixed;
     top: 50%;
     left: 50%;
-    width: 440px;
-    height: 440px;
+    width: 620px;
+    height: 620px;
     transform: translate3d(-50%, -50%, 0);
     pointer-events: none;
     z-index: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    opacity: 0.42;
+    opacity: 0.56;
+}
+
+.kafi-center-halo {
+    position: absolute;
+    width: 460px;
+    height: 460px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(168, 85, 247, 0.24) 0%, rgba(249, 115, 22, 0.14) 48%, transparent 72%);
+    animation: kafiOrbPulse 7s ease-in-out infinite;
 }
 
 .kafi-center-sphere {
     position: absolute;
-    width: 176px;
-    height: 176px;
+    width: 268px;
+    height: 268px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(253, 186, 116, 0.65) 0%, rgba(168, 85, 247, 0.50) 46%, rgba(88, 28, 135, 0.35) 78%, rgba(15, 8, 28, 0.05) 100%);
+    background: radial-gradient(circle at 34% 28%, rgba(254, 215, 170, 0.78) 0%, rgba(168, 85, 247, 0.58) 44%, rgba(88, 28, 135, 0.42) 76%, rgba(15, 8, 28, 0.08) 100%);
     box-shadow:
-        0 0 55px rgba(168, 85, 247, 0.48),
-        0 0 95px rgba(249, 115, 22, 0.28),
-        inset -16px -18px 34px rgba(17, 7, 34, 0.75),
-        inset 10px 12px 24px rgba(254, 215, 170, 0.38);
+        0 0 70px rgba(168, 85, 247, 0.58),
+        0 0 125px rgba(249, 115, 22, 0.36),
+        inset -20px -22px 44px rgba(14, 5, 28, 0.80),
+        inset 14px 16px 32px rgba(254, 215, 170, 0.44);
     animation: kafiOrbPulse 6s ease-in-out infinite;
 }
 
 .kafi-scribble-inner {
     position: absolute;
-    width: 210px;
-    height: 210px;
+    width: 310px;
+    height: 310px;
     will-change: transform;
-    animation: kafiSpinCW 20s linear infinite;
+    animation: kafiSpinCW 19s linear infinite;
 }
 
 .kafi-scribble-outer {
     position: absolute;
-    width: 420px;
-    height: 420px;
+    width: 600px;
+    height: 600px;
     will-change: transform;
-    animation: kafiSpinCCW 32s linear infinite;
+    animation: kafiSpinCCW 30s linear infinite;
+}
+
+/* Боковые футуристичные HUD-шкалы интерфейса */
+.kafi-hud-side {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.55;
+}
+
+.kafi-hud-left { left: 18px; }
+.kafi-hud-right { right: 18px; }
+
+.kafi-hud-pill {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    color: #FDBA74;
+    background: rgba(24, 16, 40, 0.78);
+    border: 1px solid rgba(168, 85, 247, 0.38);
+    border-radius: 6px;
+    padding: 2px 6px;
+}
+
+.kafi-hud-bar-track {
+    width: 5px;
+    height: 150px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(168, 85, 247, 0.25);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+}
+
+.kafi-hud-bar-fill-purple {
+    width: 100%;
+    height: 78%;
+    background: linear-gradient(180deg, #C084FC 0%, #7C3AED 100%);
+    transform-origin: bottom;
+    animation: kafiHudBarPulse 4.5s ease-in-out infinite;
+}
+
+.kafi-hud-bar-fill-orange {
+    width: 100%;
+    height: 64%;
+    background: linear-gradient(180deg, #FDBA74 0%, #F97316 100%);
+    transform-origin: bottom;
+    animation: kafiHudBarPulse 5.2s ease-in-out infinite;
 }
 
 /* Неоновая обводка по краям экрана + уголки */
@@ -334,7 +482,7 @@ html, body, [class*="css"] {
     position: fixed;
     inset: 8px;
     border-radius: 18px;
-    border: 1.5px solid rgba(168, 85, 247, 0.42);
+    border: 1.5px solid rgba(168, 85, 247, 0.45);
     pointer-events: none;
     z-index: 999;
     animation: kafiFrameGlow 8s ease-in-out infinite;
@@ -342,12 +490,12 @@ html, body, [class*="css"] {
 
 .kafi-corner {
     position: absolute;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     border-color: #F97316;
     border-style: solid;
     border-width: 0;
-    opacity: 0.85;
+    opacity: 0.9;
 }
 
 .kafi-corner-tl { top: -1px; left: -1px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 16px; border-color: #C084FC; }
@@ -361,9 +509,10 @@ html, body, [class*="css"] {
 
 /* Боковая панель — чаты расположены снизу, новые сверху -> старые снизу */
 section[data-testid="stSidebar"] {
-    background-color: rgba(18, 12, 30, 0.96) !important;
-    border-right: 1px solid rgba(168, 85, 247, 0.22) !important;
+    background-color: rgba(16, 10, 28, 0.96) !important;
+    border-right: 1px solid rgba(168, 85, 247, 0.24) !important;
     width: 280px !important;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
 }
 
 section[data-testid="stSidebar"] > div:first-child {
@@ -418,22 +567,27 @@ section[data-testid="stSidebar"] button {
     padding: 0.42rem 0.72rem !important;
     text-align: left !important;
     justify-content: flex-start !important;
-    transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s ease !important;
+    transition: background-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
     box-shadow: none !important;
     min-height: 36px !important;
     will-change: transform;
 }
 
 section[data-testid="stSidebar"] button:hover {
-    background-color: rgba(168, 85, 247, 0.16) !important;
+    background-color: rgba(168, 85, 247, 0.18) !important;
     color: #FFFFFF !important;
-    transform: translateY(-1px);
+    transform: translate3d(3px, 0px, 0px);
+}
+
+section[data-testid="stSidebar"] button:active {
+    transform: scale(0.97);
 }
 
 section[data-testid="stSidebar"] button[kind="primary"] {
-    background: linear-gradient(90deg, rgba(168, 85, 247, 0.28), rgba(249, 115, 22, 0.24)) !important;
+    background: linear-gradient(90deg, rgba(168, 85, 247, 0.32), rgba(249, 115, 22, 0.26)) !important;
     color: #FFFFFF !important;
     font-weight: 600 !important;
+    box-shadow: 0 2px 12px rgba(168, 85, 247, 0.22) !important;
 }
 
 section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
@@ -443,7 +597,7 @@ section[data-testid="stSidebar"] div[data-testid="stTextInput"] input {
     color: #F4F3EF !important;
     font-size: 0.84rem !important;
     padding: 0.38rem 0.85rem !important;
-    transition: border-color 0.12s ease !important;
+    transition: border-color 0.14s ease !important;
 }
 
 section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
@@ -458,19 +612,26 @@ section[data-testid="stSidebar"] div[data-testid="stTextInput"] input:focus {
     max-width: 840px;
 }
 
+/* Плавная анимация контейнера чата при переключении между чатами */
+.kafi-chat-transition-wrap {
+    animation: kafiChatSwitchSmooth 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+}
+
 div[data-testid="stChatMessage"] {
     background-color: rgba(24, 17, 38, 0.88);
     border-radius: 16px;
     padding: 0.95rem 1.15rem;
     margin-bottom: 0.8rem;
-    border: 1px solid rgba(168, 85, 247, 0.22);
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.30);
-    transition: border-color 0.14s ease, transform 0.14s ease !important;
-    will-change: transform;
+    border: 1px solid rgba(168, 85, 247, 0.24);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
+    transition: border-color 0.16s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    animation: kafiMsgAppear 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
 }
 
 div[data-testid="stChatMessage"]:hover {
-    border-color: rgba(249, 115, 22, 0.50);
+    border-color: rgba(249, 115, 22, 0.52);
     transform: translateY(-1px);
 }
 
@@ -520,7 +681,7 @@ div[data-testid="stDownloadButton"] button {
     border-radius: 12px !important;
     font-size: 0.82rem !important;
     font-weight: 600 !important;
-    transition: transform 0.12s ease, border-color 0.12s ease !important;
+    transition: transform 0.14s ease, border-color 0.14s ease !important;
     will-change: transform;
 }
 
@@ -530,7 +691,7 @@ div[data-testid="stDownloadButton"] button:hover {
 }
 
 div[data-testid="stBottom"] {
-    background: linear-gradient(180deg, rgba(13, 7, 25, 0) 0%, rgba(13, 7, 25, 0.95) 28%, #0D0719 100%) !important;
+    background: linear-gradient(180deg, rgba(10, 5, 20, 0) 0%, rgba(10, 5, 20, 0.95) 28%, #0A0514 100%) !important;
     padding-bottom: 0.95rem !important;
 }
 
@@ -543,7 +704,7 @@ div[data-testid="stSelectbox"] > div > div {
     align-items: center;
     color: #F5F4EF !important;
     font-weight: 500;
-    transition: border-color 0.12s ease !important;
+    transition: border-color 0.14s ease !important;
 }
 
 div[data-testid="stSelectbox"] > div > div:hover {
@@ -554,14 +715,13 @@ div[data-testid="stChatInput"] {
     background-color: #1B142B !important;
     border-radius: 16px !important;
     border: 1px solid rgba(249, 115, 22, 0.35) !important;
-    transition: border-color 0.12s ease !important;
+    transition: border-color 0.14s ease !important;
 }
 
 div[data-testid="stChatInput"]:focus-within {
     border-color: rgba(192, 132, 252, 0.85) !important;
 }
 
-/* Полная адаптация под телефоны, планшеты и ПК — чтобы чат и плашки не обрезались */
 div[data-testid="stChatMessage"] [data-testid="stChatMessageContent"] {
     min-width: 0 !important;
     width: 100% !important;
@@ -572,6 +732,12 @@ div[data-testid="stChatMessage"] iframe {
     width: 100% !important;
     max-width: 100% !important;
     display: block !important;
+}
+
+@media (max-width: 960px) {
+    .kafi-hud-side {
+        display: none !important;
+    }
 }
 
 @media (max-width: 768px) {
@@ -594,24 +760,29 @@ div[data-testid="stChatMessage"] iframe {
     }
 
     .kafi-center-orb-wrap {
-        width: 260px !important;
-        height: 260px !important;
-        opacity: 0.28 !important;
+        width: 360px !important;
+        height: 360px !important;
+        opacity: 0.42 !important;
+    }
+
+    .kafi-center-halo {
+        width: 270px !important;
+        height: 270px !important;
     }
 
     .kafi-center-sphere {
-        width: 112px !important;
-        height: 112px !important;
+        width: 165px !important;
+        height: 165px !important;
     }
 
     .kafi-scribble-inner {
-        width: 136px !important;
-        height: 136px !important;
+        width: 196px !important;
+        height: 196px !important;
     }
 
     .kafi-scribble-outer {
-        width: 252px !important;
-        height: 252px !important;
+        width: 350px !important;
+        height: 350px !important;
     }
 
     .kafi-screen-frame {
@@ -668,7 +839,7 @@ div[data-testid="stChatMessage"] iframe {
 }
 </style>
 
-<div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-stars"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-center-sphere"></div><svg class="kafi-scribble-inner" viewBox="0 0 220 220" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="110" cy="110" r="82" stroke="url(#kafiInnerGrad)" stroke-width="1.4" stroke-dasharray="10 8 3 8" opacity="0.85"/><path d="M58 110 C68 72, 102 62, 126 84 C148 104, 134 148, 98 144 C70 140, 76 96, 110 92 C136 88, 152 118, 126 134" stroke="url(#kafiInnerGrad)" stroke-width="1.8" stroke-linecap="round" opacity="0.9"/><path d="M84 62 Q110 42 138 66 T158 118 T112 162 T62 126 T84 62" stroke="#FDBA74" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.75"/><path d="M92 108 L104 94 L114 118 L128 100 L134 114" stroke="#F3E8FF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/><circle cx="110" cy="28" r="3" fill="#FDBA74"/><circle cx="192" cy="110" r="2.5" fill="#C084FC"/><circle cx="110" cy="192" r="3" fill="#F97316"/><circle cx="28" cy="110" r="2.5" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 420 420" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="420" y2="420" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="210" cy="210" r="146" stroke="url(#kafiOuterGrad)" stroke-width="1.5" stroke-dasharray="22 12 6 12" opacity="0.75"/><circle cx="210" cy="210" r="184" stroke="url(#kafiOuterGrad)" stroke-width="1.2" stroke-dasharray="4 10" opacity="0.65"/><path d="M210 34 C265 38, 308 66, 336 106 C352 128, 326 146, 344 170 C362 194, 386 196, 382 230" stroke="#F97316" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/><path d="M210 386 C150 382, 108 352, 82 310 C68 286, 92 268, 74 242 C56 218, 36 214, 42 180" stroke="#C084FC" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/><path d="M122 86 Q150 56 176 74 T234 54 T294 84" stroke="#FDBA74" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/><path d="M126 334 Q158 362 188 344 T248 364 T302 332" stroke="#E879F9" stroke-width="1.4" stroke-linecap="round" opacity="0.72"/><path d="M56 146 C42 168, 66 184, 52 210 C38 236, 66 254, 54 274" stroke="#F97316" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/><path d="M364 146 C378 168, 354 184, 368 210 C382 236, 354 254, 366 274" stroke="#A855F7" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/><circle cx="210" cy="26" r="3.5" fill="#F97316"/><circle cx="394" cy="210" r="3.5" fill="#C084FC"/><circle cx="210" cy="394" r="3.5" fill="#FDBA74"/><circle cx="26" cy="210" r="3.5" fill="#A855F7"/></svg></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
+<div class="kafi-decor-layer"><div class="kafi-orb-purple"></div><div class="kafi-orb-orange"></div><div class="kafi-nebula-ribbon"></div><div class="kafi-stars"></div><div class="kafi-meteor-1"></div><div class="kafi-meteor-2"></div><div class="kafi-grid-overlay"></div><div class="kafi-center-orb-wrap"><div class="kafi-center-halo"></div><div class="kafi-center-sphere"></div><svg class="kafi-scribble-inner" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiInnerGrad" x1="0" y1="0" x2="240" y2="240" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FDBA74"/><stop offset="50%" stop-color="#C084FC"/><stop offset="100%" stop-color="#F97316"/></linearGradient></defs><circle cx="120" cy="120" r="94" stroke="url(#kafiInnerGrad)" stroke-width="1.6" stroke-dasharray="12 8 4 8" opacity="0.9"/><path d="M58 120 C70 74, 110 62, 138 88 C164 112, 148 164, 106 160 C72 156, 80 104, 120 98 C150 94, 168 128, 138 148" stroke="url(#kafiInnerGrad)" stroke-width="2.1" stroke-linecap="round" opacity="0.95"/><path d="M88 64 Q120 40 152 68 T176 128 T122 180 T64 138 T88 64" stroke="#FDBA74" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.82"/><path d="M96 118 L112 100 L124 130 L142 108 L150 126" stroke="#F3E8FF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/><ellipse cx="120" cy="120" rx="108" ry="42" transform="rotate(-24 120 120)" stroke="#F97316" stroke-width="1.3" opacity="0.72"/><circle cx="120" cy="26" r="3.5" fill="#FDBA74"/><circle cx="214" cy="120" r="3" fill="#C084FC"/><circle cx="120" cy="214" r="3.5" fill="#F97316"/><circle cx="26" cy="120" r="3" fill="#E9D5FF"/></svg><svg class="kafi-scribble-outer" viewBox="0 0 460 460" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="kafiOuterGrad" x1="0" y1="0" x2="460" y2="460" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#A855F7"/><stop offset="50%" stop-color="#F97316"/><stop offset="100%" stop-color="#EC4899"/></linearGradient></defs><circle cx="230" cy="230" r="168" stroke="url(#kafiOuterGrad)" stroke-width="1.7" stroke-dasharray="26 12 6 12" opacity="0.82"/><circle cx="230" cy="230" r="208" stroke="url(#kafiOuterGrad)" stroke-width="1.4" stroke-dasharray="4 11" opacity="0.72"/><ellipse cx="230" cy="230" rx="220" ry="78" transform="rotate(22 230 230)" stroke="url(#kafiOuterGrad)" stroke-width="1.5" opacity="0.65"/><path d="M230 28 C294 34, 344 66, 376 114 C394 140, 364 162, 384 190 C404 218, 432 220, 426 260" stroke="#F97316" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M230 432 C162 426, 114 392, 84 344 C68 316, 96 294, 76 264 C56 236, 32 232, 40 192" stroke="#C084FC" stroke-width="2.1" stroke-linecap="round" opacity="0.88"/><path d="M128 90 Q162 56 192 78 T260 54 T330 88" stroke="#FDBA74" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M132 370 Q170 402 204 380 T274 404 T336 368" stroke="#E879F9" stroke-width="1.6" stroke-linecap="round" opacity="0.78"/><path d="M54 156 C38 182, 66 202, 50 232 C34 262, 66 284, 52 308" stroke="#F97316" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><path d="M406 156 C422 182, 394 202, 410 232 C426 262, 394 284, 408 308" stroke="#A855F7" stroke-width="1.7" stroke-linecap="round" opacity="0.82"/><circle cx="230" cy="22" r="4" fill="#F97316"/><circle cx="438" cy="230" r="4" fill="#C084FC"/><circle cx="230" cy="438" r="4" fill="#FDBA74"/><circle cx="22" cy="230" r="4" fill="#A855F7"/></svg></div><div class="kafi-hud-side kafi-hud-left"><span class="kafi-hud-pill">CORE</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-purple"></div></div><span class="kafi-hud-pill">99%</span></div><div class="kafi-hud-side kafi-hud-right"><span class="kafi-hud-pill">SYNC</span><div class="kafi-hud-bar-track"><div class="kafi-hud-bar-fill-orange"></div></div><span class="kafi-hud-pill">120HZ</span></div></div><div class="kafi-screen-frame"><div class="kafi-corner kafi-corner-tl"></div><div class="kafi-corner kafi-corner-tr"></div><div class="kafi-corner kafi-corner-bl"></div><div class="kafi-corner kafi-corner-br"></div></div>
 """
 
 
@@ -1448,6 +1619,7 @@ def run_export_9_ultra(
                 return candidate
     return final_ans
 
+st.markdown(f'<div class="kafi-chat-transition-wrap" data-chat-id="{active_id}">', unsafe_allow_html=True)
 total_msgs = len(current_chat["messages"])
 for idx, msg in enumerate(current_chat["messages"]):
     avatar_img = USER_AVATAR if msg["role"] == "user" else AI_AVATAR
@@ -1464,6 +1636,8 @@ for idx, msg in enumerate(current_chat["messages"]):
         else:
             st.markdown(msg["content"])
 
+
+st.markdown('</div>', unsafe_allow_html=True)
 
 with st._bottom:
     col_mode, col_input = st.columns([2.2, 4.8], vertical_alignment="bottom")
@@ -1721,3 +1895,4 @@ def get_mode_summary_lines() -> list[str]:
             f"думает до: {info.get('thinking_code', 0)} токенов)"
         )
     return summary
+    
