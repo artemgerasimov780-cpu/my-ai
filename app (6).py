@@ -1076,28 +1076,28 @@ PET_CATALOG: dict[str, dict[str, str]] = {
         "emoji": "🐶",
         "default_name": "Рекс",
         "default_coat": "bw",
-        "desc": "Реалистичный 3D-пёс с текстурой шерсти, живыми глазами, гавканьем и виляющим хвостом",
+        "desc": "Детализированный 3D-пёс с анатомией, густой шерстью, живым взглядом, лаем и мягкой реакцией на ласку",
     },
     "cat": {
         "label": "Кошка",
         "emoji": "🐱",
         "default_name": "Мурка",
         "default_coat": "bw",
-        "desc": "Реалистичная 3D-кошка с мягкой шерстью, мурчанием при поглаживании и голосом «мяу»",
+        "desc": "Детализированная 3D-кошка с мягкой шерстью, глубоким мурчанием при поглаживании и естественным мяуканьем",
     },
     "hamster": {
         "label": "Хомяк",
         "emoji": "🐹",
         "default_name": "Хома",
         "default_coat": "bw",
-        "desc": "Пушистый 3D-хомячок с объёмными щёчками, живыми лапками и милым писком",
+        "desc": "Детализированный 3D-хомячок с пушистой шёрсткой, набитыми щёчками и плавным поведением",
     },
     "bird": {
         "label": "Птица",
         "emoji": "🐦",
         "default_name": "Чижик",
         "default_coat": "bw",
-        "desc": "Реалистичная 3D-птичка с оперением, машущими крыльями и мелодичным чириканьем",
+        "desc": "Детализированная 3D-птичка с перьями, клювом, лапками на жёрдочке/подиуме и естественным чириканьем",
     },
 }
 
@@ -1105,8 +1105,8 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
     "dog": {
         "bw": {
             "label": "🖤🤍 Бело-чёрный",
-            "primary": "#f4f5f7",
-            "secondary": "#1c1d24",
+            "primary": "#f5f6f8",
+            "secondary": "#181920",
             "belly": "#ffffff",
             "accent": "#18181b",
             "eye": "#4a2c16",
@@ -1143,10 +1143,10 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
     "cat": {
         "bw": {
             "label": "🖤🤍 Бело-чёрный (Смокинг)",
-            "primary": "#191a22",
-            "secondary": "#f6f7fa",
+            "primary": "#181920",
+            "secondary": "#f7f8fb",
             "belly": "#ffffff",
-            "accent": "#f472b6",
+            "accent": "#e58fa8",
             "eye": "#52c46d",
             "pattern": "tuxedo",
         },
@@ -1155,7 +1155,7 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
             "primary": "#e07e33",
             "secondary": "#a34610",
             "belly": "#fff0de",
-            "accent": "#f472b6",
+            "accent": "#e58fa8",
             "eye": "#eab308",
             "pattern": "tabby",
         },
@@ -1182,9 +1182,9 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
         "bw": {
             "label": "🖤🤍 Бело-чёрный (Панда)",
             "primary": "#f6f7fa",
-            "secondary": "#1e1f26",
+            "secondary": "#1b1c22",
             "belly": "#ffffff",
-            "accent": "#f9a8d4",
+            "accent": "#e59ab8",
             "eye": "#111116",
             "pattern": "panda",
         },
@@ -1193,7 +1193,7 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
             "primary": "#dead74",
             "secondary": "#b57e42",
             "belly": "#fff1dc",
-            "accent": "#f9a8d4",
+            "accent": "#e59ab8",
             "eye": "#1a120b",
             "pattern": "fur",
         },
@@ -1202,7 +1202,7 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
             "primary": "#98a0ad",
             "secondary": "#464d59",
             "belly": "#f3f4f6",
-            "accent": "#f9a8d4",
+            "accent": "#e59ab8",
             "eye": "#111116",
             "pattern": "stripe",
         },
@@ -1211,7 +1211,7 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
             "primary": "#d98038",
             "secondary": "#a65416",
             "belly": "#ffeedb",
-            "accent": "#f9a8d4",
+            "accent": "#e59ab8",
             "eye": "#1a120b",
             "pattern": "fur",
         },
@@ -1219,7 +1219,7 @@ PET_COATS: dict[str, dict[str, dict[str, str]]] = {
     "bird": {
         "bw": {
             "label": "🖤🤍 Бело-чёрный (Сорока)",
-            "primary": "#1b1d26",
+            "primary": "#181a22",
             "secondary": "#f8fafc",
             "belly": "#ffffff",
             "accent": "#334155",
@@ -1294,7 +1294,7 @@ def build_3d_pet_html(
     interactive: bool = True,
     height_px: int = 500,
 ) -> str:
-    """Реалистичная 3D-сцена Three.js: процедурные текстуры шерсти/перьев, раскрасы (вкл. бело-чёрный), моргание, дыхание и реалистичные звуки."""
+    """Максимально реалистичная 3D-сцена Three.js: плавная анимация без судорог, глубокое кошачье мурчание и живые звуки."""
     safe_pet = pet_type if pet_type in PET_CATALOG else "dog"
     coats_for_pet = PET_COATS.get(safe_pet, PET_COATS["dog"])
     safe_coat_key = coat_key if coat_key in coats_for_pet else PET_CATALOG[safe_pet]["default_coat"]
@@ -1325,7 +1325,7 @@ def build_3d_pet_html(
             <button class="ctrl-btn" id="btnVoice" type="button">{voice_btn_label}</button>
             <button class="ctrl-btn" id="btnSound" type="button">🔊 Звук</button>
         </div>
-        <div class="hint-text" id="hintText">Тяни чтобы крутить 360° • В режиме «Гладить» води по питомцу (кошка мурчит, пёс радуется!)</div>
+        <div class="hint-text" id="hintText">Тяни чтобы крутить 360° • В режиме «Гладить» плавно води по питомцу</div>
         """
 
     return f"""<!DOCTYPE html>
@@ -1336,7 +1336,7 @@ def build_3d_pet_html(
 <style>
 * {{ box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }}
 body {{
-    background: radial-gradient(circle at 50% 34%, rgba(168,85,247,0.24) 0%, rgba(249,115,22,0.12) 48%, #0e071a 100%);
+    background: radial-gradient(circle at 50% 36%, rgba(168,85,247,0.22) 0%, rgba(249,115,22,0.11) 48%, #0e071a 100%);
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     color: #F4F3EF;
     overflow: hidden;
@@ -1427,12 +1427,12 @@ body {{
     pointer-events: none;
     font-size: 19px;
     z-index: 20;
-    animation: floatUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: floatUp 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }}
 @keyframes floatUp {{
-    0% {{ transform: translate(-50%, -50%) scale(0.5); opacity: 1; }}
-    60% {{ transform: translate(-50%, -125%) scale(1.25); opacity: 0.95; }}
-    100% {{ transform: translate(-50%, -185%) scale(0.9); opacity: 0; }}
+    0% {{ transform: translate(-50%, -50%) scale(0.6); opacity: 0.95; }}
+    60% {{ transform: translate(-50%, -115%) scale(1.15); opacity: 0.9; }}
+    100% {{ transform: translate(-50%, -165%) scale(0.95); opacity: 0; }}
 }}
 </style>
 </head>
@@ -1449,10 +1449,18 @@ body {{
     let soundOn = true;
     let mode = "rotate";
     let loveCount = 0;
-    let happyEnergy = 0;
-    let voicePulse = 0;
+
+    // Плавные целевые значения для состояния радости и голоса (без резких скачков и «судорог»)
+    let affectionTarget = 0;
+    let affectionSmooth = 0;
+    let voiceTarget = 0;
+    let voiceSmooth = 0;
     let lastVoiceMs = 0;
     let lastPurrMs = 0;
+
+    function lerp(a, b, t) {{
+        return a + (b - a) * t;
+    }}
 
     // ================== РЕАЛИСТИЧНЫЙ ЗВУКОВОЙ ДВИЖОК (Web Audio API) ==================
     let audioCtx = null;
@@ -1465,9 +1473,21 @@ body {{
             if (audioCtx.state === "suspended") audioCtx.resume();
             if (!noiseBuffer) {{
                 const sr = audioCtx.sampleRate;
-                noiseBuffer = audioCtx.createBuffer(1, sr * 2, sr);
+                noiseBuffer = audioCtx.createBuffer(1, sr * 2.5, sr);
                 const data = noiseBuffer.getChannelData(0);
-                for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+                // Мягкий розовый шум (без резких высокочастотных щелчков)
+                let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+                for (let i = 0; i < data.length; i++) {{
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99886 * b0 + white * 0.0555179;
+                    b1 = 0.99332 * b1 + white * 0.0750759;
+                    b2 = 0.96900 * b2 + white * 0.1538520;
+                    b3 = 0.86650 * b3 + white * 0.3104856;
+                    b4 = 0.55000 * b4 + white * 0.5329522;
+                    b5 = -0.7616 * b5 - white * 0.0168980;
+                    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.08;
+                    b6 = white * 0.115926;
+                }}
             }}
             return audioCtx;
         }} catch (e) {{
@@ -1475,146 +1495,147 @@ body {{
         }}
     }}
 
-    // Реалистичное кошачье мурчание (26 Гц амплитудная модуляция + тёплый шум дыхания)
+    // Насыщенное, тёплое кошачье мурчание (вдох + выдох, ровная частота ~26.5 Гц, без резких гармоник)
     function playCatPurr() {{
         const ctx = ensureAudio();
         if (!ctx) return;
         const nowMs = Date.now();
-        if (nowMs - lastPurrMs < 650) return;
+        if (nowMs - lastPurrMs < 1150) return;
         lastPurrMs = nowMs;
 
         const now = ctx.currentTime;
-        const dur = 0.95;
+        const dur = 1.45;
 
         const master = ctx.createGain();
-        master.gain.setValueAtTime(0.001, now);
-        master.gain.linearRampToValueAtTime(0.22, now + 0.22);
-        master.gain.setValueAtTime(0.20, now + 0.55);
-        master.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        master.gain.setValueAtTime(0.0008, now);
+        master.gain.linearRampToValueAtTime(0.32, now + 0.35);
+        // Мягкий естественный цикл «вдох-выдох» мурчания
+        master.gain.linearRampToValueAtTime(0.20, now + 0.72);
+        master.gain.linearRampToValueAtTime(0.30, now + 1.05);
+        master.gain.exponentialRampToValueAtTime(0.0008, now + dur);
         master.connect(ctx.destination);
 
-        // Низкий грудной гул + LFO 26 Гц (вибрация мурчания)
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        osc1.type = "sawtooth";
-        osc2.type = "triangle";
-        osc1.frequency.setValueAtTime(54, now);
-        osc2.frequency.setValueAtTime(27, now);
+        // Чистые низкие тоны грудного резонанса (52 Гц + обертон 104 Гц)
+        const fund = ctx.createOscillator();
+        const over = ctx.createOscillator();
+        fund.type = "triangle";
+        over.type = "sine";
+        fund.frequency.setValueAtTime(52, now);
+        fund.frequency.linearRampToValueAtTime(55, now + 0.7);
+        fund.frequency.linearRampToValueAtTime(51, now + dur);
 
-        const lp = ctx.createBiquadFilter();
-        lp.type = "lowpass";
-        lp.frequency.setValueAtTime(165, now);
-        lp.Q.value = 3.2;
+        over.frequency.setValueAtTime(104, now);
+        over.frequency.linearRampToValueAtTime(110, now + 0.7);
+        over.frequency.linearRampToValueAtTime(102, now + dur);
 
-        const lfo = ctx.createOscillator();
-        const lfoGain = ctx.createGain();
-        lfo.frequency.setValueAtTime(25.5, now);
-        lfoGain.gain.setValueAtTime(0.45, now);
+        // Фильтр низких частот убирает резкие «жужжащие» призвуки
+        const warmFilter = ctx.createBiquadFilter();
+        warmFilter.type = "lowpass";
+        warmFilter.frequency.setValueAtTime(145, now);
+        warmFilter.Q.value = 2.4;
 
-        const modGain = ctx.createGain();
-        modGain.gain.setValueAtTime(0.55, now);
-        lfo.connect(lfoGain);
-        lfoGain.connect(modGain.gain);
+        // Ровная пульсация мурчания ~26.5 Гц (как у настоящей кошки)
+        const purrPulse = ctx.createOscillator();
+        const purrDepth = ctx.createGain();
+        purrPulse.type = "sine";
+        purrPulse.frequency.setValueAtTime(26.5, now);
+        purrDepth.gain.setValueAtTime(0.36, now);
 
-        osc1.connect(lp);
-        osc2.connect(lp);
-        lp.connect(modGain);
-        modGain.connect(master);
+        const modulated = ctx.createGain();
+        modulated.gain.setValueAtTime(0.64, now);
+        purrPulse.connect(purrDepth);
+        purrDepth.connect(modulated.gain);
 
-        // Мягкий воздушный призвук
-        const noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
-        const nFilter = ctx.createBiquadFilter();
-        nFilter.type = "bandpass";
-        nFilter.frequency.setValueAtTime(220, now);
-        nFilter.Q.value = 2.0;
-        const nGain = ctx.createGain();
-        nGain.gain.setValueAtTime(0.18, now);
-        noise.connect(nFilter);
-        nFilter.connect(nGain);
-        nGain.connect(modGain);
+        fund.connect(warmFilter);
+        over.connect(warmFilter);
 
-        osc1.start(now); osc2.start(now); lfo.start(now); noise.start(now);
-        osc1.stop(now + dur); osc2.stop(now + dur); lfo.stop(now + dur); noise.stop(now + dur);
+        // Мягкий тёплый шум дыхания
+        const breath = ctx.createBufferSource();
+        breath.buffer = noiseBuffer;
+        const breathFilter = ctx.createBiquadFilter();
+        breathFilter.type = "lowpass";
+        breathFilter.frequency.setValueAtTime(190, now);
+        const breathGain = ctx.createGain();
+        breathGain.gain.setValueAtTime(0.22, now);
+        breath.connect(breathFilter);
+        breathFilter.connect(breathGain);
+        breathGain.connect(warmFilter);
+
+        warmFilter.connect(modulated);
+        modulated.connect(master);
+
+        fund.start(now); over.start(now); purrPulse.start(now); breath.start(now);
+        fund.stop(now + dur + 0.02); over.stop(now + dur + 0.02);
+        purrPulse.stop(now + dur + 0.02); breath.stop(now + dur + 0.02);
     }}
 
-    // Реалистичное кошачье «Мяу» с формантными фильтрами
+    // Реалистичное плавное кошачье «Мяу»
     function playCatMeow() {{
         const ctx = ensureAudio();
         if (!ctx) return;
         const now = ctx.currentTime;
-        const dur = 0.52;
+        const dur = 0.56;
 
         const osc = ctx.createOscillator();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(460, now);
-        osc.frequency.exponentialRampToValueAtTime(720, now + 0.14);
-        osc.frequency.exponentialRampToValueAtTime(640, now + 0.30);
-        osc.frequency.exponentialRampToValueAtTime(390, now + dur);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(690, now + 0.16);
+        osc.frequency.exponentialRampToValueAtTime(610, now + 0.34);
+        osc.frequency.exponentialRampToValueAtTime(380, now + dur);
 
         const f1 = ctx.createBiquadFilter();
         f1.type = "bandpass";
-        f1.Q.value = 4.5;
-        f1.frequency.setValueAtTime(720, now);
-        f1.frequency.exponentialRampToValueAtTime(1180, now + 0.16);
-        f1.frequency.exponentialRampToValueAtTime(620, now + dur);
-
-        const f2 = ctx.createBiquadFilter();
-        f2.type = "bandpass";
-        f2.Q.value = 5.0;
-        f2.frequency.setValueAtTime(1700, now);
-        f2.frequency.exponentialRampToValueAtTime(2450, now + 0.15);
-        f2.frequency.exponentialRampToValueAtTime(1350, now + dur);
+        f1.Q.value = 3.2;
+        f1.frequency.setValueAtTime(680, now);
+        f1.frequency.exponentialRampToValueAtTime(1080, now + 0.18);
+        f1.frequency.exponentialRampToValueAtTime(590, now + dur);
 
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.001, now);
-        g.gain.linearRampToValueAtTime(0.18, now + 0.06);
-        g.gain.setValueAtTime(0.15, now + 0.28);
+        g.gain.linearRampToValueAtTime(0.20, now + 0.08);
+        g.gain.setValueAtTime(0.16, now + 0.32);
         g.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-        osc.connect(f1); osc.connect(f2);
-        f1.connect(g); f2.connect(g);
-        g.connect(ctx.destination);
+        osc.connect(f1); f1.connect(g); g.connect(ctx.destination);
         osc.start(now); osc.stop(now + dur + 0.02);
     }}
 
-    // Реалистичное собачье «Гав-гав!» (формантный голос + шумовой выдох)
+    // Реалистичный собачий лай («Гав-гав!»)
     function playDogBark(doubleBark = true) {{
         const ctx = ensureAudio();
         if (!ctx) return;
 
         function oneBark(offsetSec, pitchScale) {{
             const t0 = ctx.currentTime + offsetSec;
-            const dur = 0.20;
+            const dur = 0.21;
 
             const osc = ctx.createOscillator();
             osc.type = "sawtooth";
-            osc.frequency.setValueAtTime(210 * pitchScale, t0);
-            osc.frequency.exponentialRampToValueAtTime(340 * pitchScale, t0 + 0.035);
-            osc.frequency.exponentialRampToValueAtTime(125 * pitchScale, t0 + dur);
+            osc.frequency.setValueAtTime(195 * pitchScale, t0);
+            osc.frequency.exponentialRampToValueAtTime(320 * pitchScale, t0 + 0.04);
+            osc.frequency.exponentialRampToValueAtTime(120 * pitchScale, t0 + dur);
 
             const formant = ctx.createBiquadFilter();
             formant.type = "bandpass";
-            formant.frequency.setValueAtTime(620 * pitchScale, t0);
-            formant.frequency.exponentialRampToValueAtTime(380 * pitchScale, t0 + dur);
-            formant.Q.value = 2.6;
+            formant.frequency.setValueAtTime(590 * pitchScale, t0);
+            formant.frequency.exponentialRampToValueAtTime(360 * pitchScale, t0 + dur);
+            formant.Q.value = 2.4;
 
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.001, t0);
-            g.gain.linearRampToValueAtTime(0.32, t0 + 0.018);
+            g.gain.linearRampToValueAtTime(0.28, t0 + 0.022);
             g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
 
-            // Шумовой «выдох» лая
             const noise = ctx.createBufferSource();
             noise.buffer = noiseBuffer;
             const nFilt = ctx.createBiquadFilter();
             nFilt.type = "bandpass";
-            nFilt.frequency.setValueAtTime(880, t0);
-            nFilt.Q.value = 1.6;
+            nFilt.frequency.setValueAtTime(760, t0);
+            nFilt.Q.value = 1.5;
             const nGain = ctx.createGain();
             nGain.gain.setValueAtTime(0.001, t0);
-            nGain.gain.linearRampToValueAtTime(0.18, t0 + 0.015);
-            nGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.13);
+            nGain.gain.linearRampToValueAtTime(0.14, t0 + 0.02);
+            nGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.14);
 
             osc.connect(formant); formant.connect(g); g.connect(ctx.destination);
             noise.connect(nFilt); nFilt.connect(nGain); nGain.connect(ctx.destination);
@@ -1624,30 +1645,29 @@ body {{
         }}
 
         oneBark(0, 1.0);
-        if (doubleBark) oneBark(0.22, 1.08);
+        if (doubleBark) oneBark(0.24, 1.06);
     }}
 
-    // Довольное собачье сопение при поглаживании
-    function playDogHappyPant() {{
+    // Мягкое довольное сопение при поглаживании
+    function playSoftSigh() {{
         const ctx = ensureAudio();
         if (!ctx) return;
         const nowMs = Date.now();
-        if (nowMs - lastPurrMs < 480) return;
+        if (nowMs - lastPurrMs < 750) return;
         lastPurrMs = nowMs;
 
         const t0 = ctx.currentTime;
         const noise = ctx.createBufferSource();
         noise.buffer = noiseBuffer;
-        const bp = ctx.createBiquadFilter();
-        bp.type = "bandpass";
-        bp.frequency.setValueAtTime(1150, t0);
-        bp.Q.value = 2.2;
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(420, t0);
         const g = ctx.createGain();
         g.gain.setValueAtTime(0.001, t0);
-        g.gain.linearRampToValueAtTime(0.08, t0 + 0.04);
-        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.16);
-        noise.connect(bp); bp.connect(g); g.connect(ctx.destination);
-        noise.start(t0); noise.stop(t0 + 0.18);
+        g.gain.linearRampToValueAtTime(0.10, t0 + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+        noise.connect(lp); lp.connect(g); g.connect(ctx.destination);
+        noise.start(t0); noise.stop(t0 + 0.30);
     }}
 
     // Реалистичный писк хомячка
@@ -1659,21 +1679,21 @@ body {{
             const osc = ctx.createOscillator();
             osc.type = "sine";
             osc.frequency.setValueAtTime(fStart, t0);
-            osc.frequency.exponentialRampToValueAtTime(fPeak, t0 + 0.045);
-            osc.frequency.exponentialRampToValueAtTime(fStart * 0.9, t0 + 0.11);
+            osc.frequency.exponentialRampToValueAtTime(fPeak, t0 + 0.05);
+            osc.frequency.exponentialRampToValueAtTime(fStart * 0.92, t0 + 0.12);
 
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.001, t0);
-            g.gain.linearRampToValueAtTime(0.11, t0 + 0.015);
-            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+            g.gain.linearRampToValueAtTime(0.10, t0 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.13);
             osc.connect(g); g.connect(ctx.destination);
-            osc.start(t0); osc.stop(t0 + 0.13);
+            osc.start(t0); osc.stop(t0 + 0.14);
         }}
-        squeak(0, 1750, 2550);
-        squeak(0.13, 1950, 2750);
+        squeak(0, 1650, 2350);
+        squeak(0.15, 1800, 2500);
     }}
 
-    // Реалистичное чириканье и трель птички
+    // Реалистичное чириканье птички
     function playBirdChirp() {{
         const ctx = ensureAudio();
         if (!ctx) return;
@@ -1685,32 +1705,32 @@ body {{
             osc.type = "sine";
             osc.frequency.setValueAtTime(baseF, t0);
             osc.frequency.exponentialRampToValueAtTime(topF, t0 + dur * 0.45);
-            osc.frequency.exponentialRampToValueAtTime(baseF * 1.1, t0 + dur);
+            osc.frequency.exponentialRampToValueAtTime(baseF * 1.08, t0 + dur);
 
-            vib.frequency.setValueAtTime(38, t0);
-            vibGain.gain.setValueAtTime(140, t0);
+            vib.frequency.setValueAtTime(32, t0);
+            vibGain.gain.setValueAtTime(110, t0);
             vib.connect(vibGain);
             vibGain.connect(osc.frequency);
 
             const g = ctx.createGain();
             g.gain.setValueAtTime(0.001, t0);
-            g.gain.linearRampToValueAtTime(0.10, t0 + 0.015);
+            g.gain.linearRampToValueAtTime(0.09, t0 + 0.02);
             g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
 
             osc.connect(g); g.connect(ctx.destination);
             osc.start(t0); vib.start(t0);
             osc.stop(t0 + dur + 0.01); vib.stop(t0 + dur + 0.01);
         }}
-        chirp(0, 2600, 3950, 0.11);
-        chirp(0.13, 2900, 4350, 0.13);
-        chirp(0.28, 2500, 3750, 0.10);
+        chirp(0, 2400, 3650, 0.12);
+        chirp(0.15, 2650, 3950, 0.14);
+        chirp(0.32, 2350, 3500, 0.11);
     }}
 
     function playVoiceAction() {{
         const nowMs = Date.now();
-        if (nowMs - lastVoiceMs < 350) return;
+        if (nowMs - lastVoiceMs < 420) return;
         lastVoiceMs = nowMs;
-        voicePulse = 1.0;
+        voiceTarget = 1.0;
         if (PET_TYPE === "dog") playDogBark(true);
         else if (PET_TYPE === "cat") playCatMeow();
         else if (PET_TYPE === "hamster") playHamsterSqueak();
@@ -1719,34 +1739,34 @@ body {{
 
     function playPettingSound() {{
         if (PET_TYPE === "cat") playCatPurr();
-        else if (PET_TYPE === "dog") playDogHappyPant();
-        else if (PET_TYPE === "hamster") {{
-            if (Date.now() - lastPurrMs > 520) {{ lastPurrMs = Date.now(); playHamsterSqueak(); }}
-        }} else {{
-            if (Date.now() - lastPurrMs > 550) {{ lastPurrMs = Date.now(); playBirdChirp(); }}
+        else if (PET_TYPE === "dog") playSoftSigh();
+        else if (PET_TYPE === "hamster") playSoftSigh();
+        else {{
+            if (Date.now() - lastPurrMs > 850) {{ lastPurrMs = Date.now(); playBirdChirp(); }}
         }}
     }}
 
     function spawnHeart(clientX, clientY) {{
         const rect = stage.getBoundingClientRect();
-        const x = (clientX !== undefined ? clientX - rect.left : rect.width / 2) + (Math.random() * 30 - 15);
-        const y = (clientY !== undefined ? clientY - rect.top : rect.height * 0.40) + (Math.random() * 16 - 8);
+        const x = (clientX !== undefined ? clientX - rect.left : rect.width / 2) + (Math.random() * 24 - 12);
+        const y = (clientY !== undefined ? clientY - rect.top : rect.height * 0.42) + (Math.random() * 14 - 7);
         const el = document.createElement("div");
         el.className = "heart-float";
-        const icons = ["❤️", "🧡", "💜", "✨", "💖"];
+        const icons = ["❤️", "🧡", "💜", "✨"];
         el.textContent = icons[Math.floor(Math.random() * icons.length)];
         el.style.left = x + "px";
         el.style.top = y + "px";
         stage.appendChild(el);
-        setTimeout(() => el.remove(), 1100);
+        setTimeout(() => el.remove(), 1150);
     }}
 
     function triggerPetReaction(cx, cy, isStroke = false) {{
-        happyEnergy = Math.min(1.6, happyEnergy + (isStroke ? 0.55 : 0.85));
+        // Плавное нарастание удовольствия без резких рывков («судорог»)
+        affectionTarget = Math.min(1.0, affectionTarget + (isStroke ? 0.28 : 0.45));
         loveCount += 1;
         const badge = document.getElementById("loveBadge");
         if (badge) badge.textContent = "❤️ Ласка: " + loveCount;
-        spawnHeart(cx, cy);
+        if (!isStroke || loveCount % 2 === 1) spawnHeart(cx, cy);
         if (isStroke) playPettingSound();
         else playVoiceAction();
     }}
@@ -1771,11 +1791,11 @@ body {{
             btnRotate.classList.remove("active");
             stage.classList.add("pet-mode");
             hintText.textContent = PET_TYPE === "cat"
-                ? "Води по кошке — она замурлычет и прищурит глазки!"
-                : "Води мышкой или пальцем по питомцу, чтобы гладить его!";
+                ? "Плавно води по кошке — она замурлычет и прищурится!"
+                : "Плавно води мышкой или пальцем по питомцу, чтобы погладить его!";
         }});
         btnVoice.addEventListener("click", () => {{
-            happyEnergy = Math.min(1.6, happyEnergy + 0.9);
+            affectionTarget = Math.min(1.0, affectionTarget + 0.45);
             spawnHeart();
             playVoiceAction();
         }});
@@ -1803,9 +1823,7 @@ body {{
 
         const pat = coatCfg.pattern || "fur";
 
-        // Рисуем реалистичный окрас
         if (pat === "patches") {{
-            // Бело-чёрные пятна (как у бордер-колли / пятнистого щенка)
             ctx.fillStyle = coatCfg.secondary;
             const spots = [
                 [110, 120, 95, 78, 0.3], [360, 150, 110, 88, -0.4],
@@ -1818,7 +1836,6 @@ body {{
                 ctx.restore();
             }});
         }} else if (pat === "tuxedo") {{
-            // Бело-чёрная кошка-смокинг
             ctx.fillStyle = coatCfg.secondary;
             ctx.beginPath(); ctx.ellipse(256, 370, 150, 175, 0, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.ellipse(256, 480, 220, 75, 0, 0, Math.PI * 2); ctx.fill();
@@ -1827,7 +1844,6 @@ body {{
             ctx.fillRect(0, size * 0.56, size, size * 0.44);
             ctx.beginPath(); ctx.ellipse(256, size * 0.56, 210, 55, 0, 0, Math.PI * 2); ctx.fill();
         }} else if (pat === "tabby") {{
-            // Полосатый рыжий кот
             ctx.strokeStyle = coatCfg.secondary;
             ctx.lineWidth = 18;
             ctx.lineCap = "round";
@@ -1849,22 +1865,18 @@ body {{
                 ctx.beginPath(); ctx.ellipse(x, y, rx, ry, -0.4, 0, Math.PI * 2); ctx.fill();
             }});
         }} else if (pat === "panda") {{
-            // Бело-чёрный хомячок-панда
             ctx.fillStyle = coatCfg.secondary;
             ctx.fillRect(0, 0, size, size * 0.34);
             ctx.beginPath(); ctx.ellipse(140, 340, 110, 78, 0.25, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.ellipse(390, 355, 105, 82, -0.2, 0, Math.PI * 2); ctx.fill();
         }} else if (pat === "stripe") {{
-            // Джунгарская полоска по спине
             ctx.fillStyle = coatCfg.secondary;
             ctx.fillRect(size * 0.44, 0, size * 0.12, size);
         }} else if (pat === "magpie") {{
-            // Бело-чёрная сорока
             ctx.fillStyle = coatCfg.secondary;
             ctx.beginPath(); ctx.ellipse(256, 350, 180, 145, 0, 0, Math.PI * 2); ctx.fill();
         }}
 
-        // Микроштрихи шерсти или перьев для реалистичной фактуры
         const isFeather = pat === "feathers" || pat === "magpie";
         if (isFeather) {{
             for (let row = 0; row < 28; row++) {{
@@ -1903,19 +1915,15 @@ body {{
         }}
 
         const mapTex = new THREE.CanvasTexture(colCanvas);
-        mapTex.wrapS = THREE.RepeatWrapping;
-        mapTex.wrapT = THREE.RepeatWrapping;
+        mapTex.wrapS = THREE.RepeatWrapping; mapTex.wrapT = THREE.RepeatWrapping;
         const bumpTex = new THREE.CanvasTexture(bumpCanvas);
-        bumpTex.wrapS = THREE.RepeatWrapping;
-        bumpTex.wrapT = THREE.RepeatWrapping;
+        bumpTex.wrapS = THREE.RepeatWrapping; bumpTex.wrapT = THREE.RepeatWrapping;
         return {{ mapTex, bumpTex }};
     }}
 
     function loadScript(url, onload, onerror) {{
         const s = document.createElement("script");
-        s.src = url;
-        s.onload = onload;
-        s.onerror = onerror;
+        s.src = url; s.onload = onload; s.onerror = onerror;
         document.head.appendChild(s);
     }}
 
@@ -1929,11 +1937,11 @@ body {{
         resize(); window.addEventListener("resize", resize);
         const icons = {{ dog: "🐶", cat: "🐱", hamster: "🐹", bird: "🐦" }};
         function loop() {{
-            requestAnimationFrame(loop); a += 0.03;
+            requestAnimationFrame(loop); a += 0.025;
             ctx.clearRect(0, 0, c.width, c.height);
             ctx.font = Math.min(c.width, c.height) * 0.44 + "px sans-serif";
             ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.fillText(icons[PET_TYPE] || "🐾", c.width / 2, c.height / 2 + Math.sin(a * 2) * 7);
+            ctx.fillText(icons[PET_TYPE] || "🐾", c.width / 2, c.height / 2 + Math.sin(a * 1.6) * 5);
         }}
         loop();
     }}
@@ -1956,11 +1964,10 @@ body {{
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         if (THREE.ACESFilmicToneMapping) {{
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.06;
+            renderer.toneMappingExposure = 1.05;
         }}
         stage.appendChild(renderer.domElement);
 
-        // Студийный реалистичный свет
         scene.add(new THREE.HemisphereLight(0xfff7ed, 0x261538, 1.05));
 
         const keyLight = new THREE.DirectionalLight(0xfff4e6, 1.35);
@@ -1978,7 +1985,6 @@ body {{
         rimLight.position.set(2.8, 1.8, -2.6);
         scene.add(rimLight);
 
-        // Неоновый подиум
         const disc = new THREE.Mesh(
             new THREE.CylinderGeometry(1.48, 1.62, 0.18, 48),
             new THREE.MeshStandardMaterial({{ color: 0x18102b, roughness: 0.32, metalness: 0.42 }})
@@ -2004,25 +2010,13 @@ body {{
         const {{ mapTex, bumpTex }} = createCoatTextures(THREE, COAT);
 
         const furMat = new THREE.MeshStandardMaterial({{
-            map: mapTex,
-            bumpMap: bumpTex,
-            bumpScale: 0.035,
-            roughness: 0.78,
-            metalness: 0.02,
+            map: mapTex, bumpMap: bumpTex, bumpScale: 0.035, roughness: 0.78, metalness: 0.02,
         }});
         const secMat = new THREE.MeshStandardMaterial({{
-            color: COAT.secondary,
-            bumpMap: bumpTex,
-            bumpScale: 0.03,
-            roughness: 0.76,
-            metalness: 0.02,
+            color: COAT.secondary, bumpMap: bumpTex, bumpScale: 0.03, roughness: 0.76, metalness: 0.02,
         }});
         const bellyMat = new THREE.MeshStandardMaterial({{
-            color: COAT.belly,
-            bumpMap: bumpTex,
-            bumpScale: 0.025,
-            roughness: 0.82,
-            metalness: 0.01,
+            color: COAT.belly, bumpMap: bumpTex, bumpScale: 0.025, roughness: 0.82, metalness: 0.01,
         }});
         function solidMat(hex, rough = 0.5, metal = 0.05) {{
             return new THREE.MeshStandardMaterial({{ color: hex, roughness: rough, metalness: metal }});
@@ -2032,16 +2026,8 @@ body {{
         scene.add(pet);
 
         const parts = {{
-            bodyGroup: null,
-            head: null,
-            jaw: null,
-            tail: null,
-            tailTip: null,
-            wingL: null,
-            wingR: null,
-            earL: null,
-            earR: null,
-            eyelids: [],
+            bodyGroup: null, head: null, jaw: null, tail: null, tailTip: null,
+            wingL: null, wingR: null, earL: null, earR: null, eyelids: [],
         }};
 
         function addRealisticEyes(parent, xOff, yOff, zOff, r, isCat = false) {{
@@ -2071,7 +2057,6 @@ body {{
                 shine.position.set(side * r * 0.24, r * 0.28, r * 0.86);
                 eyeGroup.add(shine);
 
-                // Верхнее веко для естественного моргания
                 const lid = new THREE.Mesh(
                     new THREE.SphereGeometry(r * 1.07, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
                     furMat
@@ -2085,8 +2070,7 @@ body {{
         function addPawWithToes(parent, x, y, z, pawMat, scale = 1.0) {{
             const paw = new THREE.Mesh(new THREE.SphereGeometry(0.145 * scale, 16, 14), pawMat);
             paw.scale.set(1.0, 0.58, 1.25);
-            paw.position.set(x, y, z);
-            paw.castShadow = true;
+            paw.position.set(x, y, z); paw.castShadow = true;
             parent.add(paw);
             [-0.065, 0, 0.065].forEach(tx => {{
                 const toe = new THREE.Mesh(new THREE.SphereGeometry(0.052 * scale, 10, 10), pawMat);
@@ -2104,168 +2088,128 @@ body {{
             const collarMat = solidMat(0xf97316, 0.35, 0.18);
             const pawMat = COAT.pattern === "patches" || COAT.pattern === "bicolor" ? bellyMat : furMat;
 
-            // Реалистичное строение корпуса (грудь, спина, бёдра, шея)
             const chest = new THREE.Mesh(new THREE.SphereGeometry(0.60, 28, 24), furMat);
-            chest.scale.set(0.92, 0.96, 1.08);
-            chest.position.set(0, 0.50, 0.24);
-            chest.castShadow = true;
+            chest.scale.set(0.92, 0.96, 1.08); chest.position.set(0, 0.50, 0.24); chest.castShadow = true;
             bodyGroup.add(chest);
 
             const back = new THREE.Mesh(new THREE.SphereGeometry(0.56, 26, 22), furMat);
-            back.scale.set(0.88, 0.84, 1.22);
-            back.position.set(0, 0.46, -0.26);
-            back.castShadow = true;
+            back.scale.set(0.88, 0.84, 1.22); back.position.set(0, 0.46, -0.26); back.castShadow = true;
             bodyGroup.add(back);
 
             const bellyFur = new THREE.Mesh(new THREE.SphereGeometry(0.46, 22, 20), bellyMat);
-            bellyFur.scale.set(0.86, 0.78, 1.15);
-            bellyFur.position.set(0, 0.34, 0.18);
+            bellyFur.scale.set(0.86, 0.78, 1.15); bellyFur.position.set(0, 0.34, 0.18);
             bodyGroup.add(bellyFur);
 
             const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.46, 20), furMat);
-            neck.position.set(0, 0.84, 0.42);
-            neck.rotation.x = 0.26;
+            neck.position.set(0, 0.84, 0.42); neck.rotation.x = 0.26;
             bodyGroup.add(neck);
 
             const collar = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.068, 14, 32), collarMat);
-            collar.rotation.x = Math.PI / 2 - 0.24;
-            collar.position.set(0, 0.80, 0.44);
+            collar.rotation.x = Math.PI / 2 - 0.24; collar.position.set(0, 0.80, 0.44);
             bodyGroup.add(collar);
 
             const tag = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.025, 16), solidMat(0xfbbf24, 0.2, 0.8));
-            tag.rotation.x = Math.PI / 2;
-            tag.position.set(0, 0.69, 0.82);
+            tag.rotation.x = Math.PI / 2; tag.position.set(0, 0.69, 0.82);
             bodyGroup.add(tag);
 
-            // Голова собаки
             const head = new THREE.Group();
             head.position.set(0, 1.16, 0.56);
             bodyGroup.add(head);
             parts.head = head;
 
             const skull = new THREE.Mesh(new THREE.SphereGeometry(0.49, 28, 24), furMat);
-            skull.scale.set(1.02, 0.96, 1.08);
-            skull.castShadow = true;
+            skull.scale.set(1.02, 0.96, 1.08); skull.castShadow = true;
             head.add(skull);
 
-            // Надбровные дуги
             [-1, 1].forEach(s => {{
                 const brow = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), COAT.pattern === "patches" ? secMat : furMat);
-                brow.scale.set(1.2, 0.65, 0.8);
-                brow.position.set(s * 0.20, 0.20, 0.38);
+                brow.scale.set(1.2, 0.65, 0.8); brow.position.set(s * 0.20, 0.20, 0.38);
                 head.add(brow);
             }});
 
-            // Морда (верхняя + нижняя челюсть)
             const muzzleTop = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 18), bellyMat);
-            muzzleTop.scale.set(1.04, 0.74, 1.32);
-            muzzleTop.position.set(0, -0.06, 0.45);
+            muzzleTop.scale.set(1.04, 0.74, 1.32); muzzleTop.position.set(0, -0.06, 0.45);
             head.add(muzzleTop);
 
             const jaw = new THREE.Group();
             jaw.position.set(0, -0.18, 0.36);
             const jawMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 14), bellyMat);
-            jawMesh.scale.set(1.0, 0.52, 1.25);
-            jawMesh.position.set(0, 0, 0.08);
+            jawMesh.scale.set(1.0, 0.52, 1.25); jawMesh.position.set(0, 0, 0.08);
             jaw.add(jawMesh);
             const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), solidMat(0xf472b6, 0.32));
-            tongue.scale.set(0.85, 0.35, 1.45);
-            tongue.position.set(0, 0.03, 0.16);
+            tongue.scale.set(0.85, 0.35, 1.45); tongue.position.set(0, 0.03, 0.16);
             jaw.add(tongue);
             head.add(jaw);
             parts.jaw = jaw;
 
             const nose = new THREE.Mesh(new THREE.SphereGeometry(0.095, 18, 16), noseMat);
-            nose.scale.set(1.28, 0.82, 0.92);
-            nose.position.set(0, 0.01, 0.75);
+            nose.scale.set(1.28, 0.82, 0.92); nose.position.set(0, 0.01, 0.75);
             head.add(nose);
 
             addRealisticEyes(head, 0.20, 0.11, 0.42, 0.086, false);
 
-            // Мягкие висячие уши
             [-1, 1].forEach(side => {{
                 const earPivot = new THREE.Group();
                 earPivot.position.set(side * 0.40, 0.24, 0.04);
                 const ear = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 16), secMat);
-                ear.scale.set(0.48, 1.48, 0.78);
-                ear.position.set(side * 0.08, -0.24, 0.02);
-                ear.rotation.z = side * 0.18;
-                ear.castShadow = true;
+                ear.scale.set(0.48, 1.48, 0.78); ear.position.set(side * 0.08, -0.24, 0.02);
+                ear.rotation.z = side * 0.18; ear.castShadow = true;
                 earPivot.add(ear);
                 head.add(earPivot);
                 if (side < 0) parts.earL = earPivot; else parts.earR = earPivot;
             }});
 
-            // 4 реалистичные лапы с бедром и пальцами
             [[-0.35, 0.44], [0.35, 0.44], [-0.37, -0.44], [0.37, -0.44]].forEach(([lx, lz]) => {{
                 const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), furMat);
-                thigh.scale.set(0.9, 1.35, 1.0);
-                thigh.position.set(lx, 0.28, lz);
+                thigh.scale.set(0.9, 1.35, 1.0); thigh.position.set(lx, 0.28, lz);
                 bodyGroup.add(thigh);
-
                 const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.105, 0.44, 16), furMat);
-                shin.position.set(lx, 0.06, lz + (lz > 0 ? 0.02 : -0.02));
-                shin.castShadow = true;
+                shin.position.set(lx, 0.06, lz + (lz > 0 ? 0.02 : -0.02)); shin.castShadow = true;
                 bodyGroup.add(shin);
-
                 addPawWithToes(bodyGroup, lx, -0.17, lz + 0.05, pawMat, 1.0);
             }});
 
-            // Пушистый многосегментный хвост
             const tail = new THREE.Group();
             tail.position.set(0, 0.62, -0.84);
             const tBase = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.125, 0.42, 14), furMat);
-            tBase.position.set(0, 0.18, -0.12);
-            tBase.rotation.x = -0.58;
+            tBase.position.set(0, 0.18, -0.12); tBase.rotation.x = -0.58;
             tail.add(tBase);
             const tTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), bellyMat);
-            tTip.scale.set(0.85, 1.75, 0.85);
-            tTip.position.set(0, 0.42, -0.28);
-            tTip.rotation.x = -0.35;
+            tTip.scale.set(0.85, 1.75, 0.85); tTip.position.set(0, 0.42, -0.28); tTip.rotation.x = -0.35;
             tail.add(tTip);
             bodyGroup.add(tail);
             parts.tail = tail;
 
         }} else if (PET_TYPE === "cat") {{
-            const pink = solidMat(0xf472b6, 0.35);
+            const pink = solidMat(0xe58fa8, 0.38);
             const whiskerMat = solidMat(0xf8fafc, 0.3);
             const pawMat = COAT.pattern === "tuxedo" || COAT.pattern === "calico" ? bellyMat : furMat;
 
-            // Грациозный корпус кошки
             const chest = new THREE.Mesh(new THREE.SphereGeometry(0.50, 28, 24), furMat);
-            chest.scale.set(0.86, 1.04, 1.05);
-            chest.position.set(0, 0.48, 0.16);
-            chest.castShadow = true;
+            chest.scale.set(0.86, 1.04, 1.05); chest.position.set(0, 0.48, 0.16); chest.castShadow = true;
             bodyGroup.add(chest);
 
             const rump = new THREE.Mesh(new THREE.SphereGeometry(0.52, 26, 22), furMat);
-            rump.scale.set(0.88, 0.94, 1.15);
-            rump.position.set(0, 0.44, -0.26);
-            rump.castShadow = true;
+            rump.scale.set(0.88, 0.94, 1.15); rump.position.set(0, 0.44, -0.26); rump.castShadow = true;
             bodyGroup.add(rump);
 
             const chestFluff = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 20), bellyMat);
-            chestFluff.scale.set(0.85, 1.05, 0.82);
-            chestFluff.position.set(0, 0.50, 0.40);
+            chestFluff.scale.set(0.85, 1.05, 0.82); chestFluff.position.set(0, 0.50, 0.40);
             bodyGroup.add(chestFluff);
 
             const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.40, 20), furMat);
-            neck.position.set(0, 0.84, 0.32);
-            neck.rotation.x = 0.18;
+            neck.position.set(0, 0.84, 0.32); neck.rotation.x = 0.18;
             bodyGroup.add(neck);
 
-            // Голова кошки
             const head = new THREE.Group();
             head.position.set(0, 1.14, 0.40);
             bodyGroup.add(head);
             parts.head = head;
 
             const skull = new THREE.Mesh(new THREE.SphereGeometry(0.46, 28, 24), furMat);
-            skull.scale.set(1.10, 0.94, 0.96);
-            skull.castShadow = true;
+            skull.scale.set(1.10, 0.94, 0.96); skull.castShadow = true;
             head.add(skull);
 
-            // Мягкие щёчки и мордочка
             [-1, 1].forEach(s => {{
                 const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 14), bellyMat);
                 cheek.position.set(s * 0.12, -0.12, 0.38);
@@ -2281,58 +2225,47 @@ body {{
             parts.jaw = jaw;
 
             const nose = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.07, 3), pink);
-            nose.rotation.x = Math.PI;
-            nose.position.set(0, -0.05, 0.50);
+            nose.rotation.x = Math.PI; nose.position.set(0, -0.05, 0.50);
             head.add(nose);
 
             addRealisticEyes(head, 0.19, 0.08, 0.40, 0.094, true);
 
-            // Острые уши + усики
             [-1, 1].forEach(side => {{
                 const earPivot = new THREE.Group();
                 earPivot.position.set(side * 0.30, 0.36, 0.02);
                 const ear = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.44, 4), furMat);
-                ear.position.set(side * 0.04, 0.16, 0);
-                ear.rotation.z = -side * 0.22;
-                ear.rotation.y = side * 0.18;
+                ear.position.set(side * 0.04, 0.16, 0); ear.rotation.z = -side * 0.22; ear.rotation.y = side * 0.18;
                 earPivot.add(ear);
                 const inner = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.28, 4), pink);
-                inner.position.set(side * 0.04, 0.14, 0.065);
-                inner.rotation.z = -side * 0.22;
+                inner.position.set(side * 0.04, 0.14, 0.065); inner.rotation.z = -side * 0.22;
                 earPivot.add(inner);
                 head.add(earPivot);
                 if (side < 0) parts.earL = earPivot; else parts.earR = earPivot;
 
                 for (let k = -1; k <= 1; k++) {{
                     const wMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.004, 0.46, 6), whiskerMat);
-                    wMesh.rotation.z = Math.PI / 2 + side * k * 0.14;
-                    wMesh.rotation.y = -side * 0.2;
+                    wMesh.rotation.z = Math.PI / 2 + side * k * 0.14; wMesh.rotation.y = -side * 0.2;
                     wMesh.position.set(side * 0.38, -0.10 + k * 0.036, 0.39);
                     head.add(wMesh);
                 }}
             }});
 
-            // Изящные кошачьи лапки
             [[-0.26, 0.36], [0.26, 0.36], [-0.29, -0.38], [0.29, -0.38]].forEach(([lx, lz]) => {{
                 const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.088, 0.54, 16), furMat);
-                leg.position.set(lx, 0.14, lz);
-                leg.castShadow = true;
+                leg.position.set(lx, 0.14, lz); leg.castShadow = true;
                 bodyGroup.add(leg);
                 addPawWithToes(bodyGroup, lx, -0.16, lz + 0.04, pawMat, 0.88);
             }});
 
-            // Изогнутый кошачий хвост
             const tail = new THREE.Group();
             tail.position.set(0, 0.50, -0.70);
             const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.078, 0.56, 14), furMat);
-            t1.position.set(0, 0.22, -0.16);
-            t1.rotation.x = -0.52;
+            t1.position.set(0, 0.22, -0.16); t1.rotation.x = -0.52;
             tail.add(t1);
             const tailTip = new THREE.Group();
             tailTip.position.set(0, 0.46, -0.30);
             const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.44, 14), pawMat);
-            t2.position.set(0, 0.20, -0.04);
-            t2.rotation.x = -0.15;
+            t2.position.set(0, 0.20, -0.04); t2.rotation.x = -0.15;
             tailTip.add(t2);
             const tEnd = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 12), pawMat);
             tEnd.position.set(0, 0.42, -0.07);
@@ -2343,16 +2276,13 @@ body {{
             parts.tailTip = tailTip;
 
         }} else if (PET_TYPE === "hamster") {{
-            const pink = solidMat(0xf9a8d4, 0.42);
+            const pink = solidMat(0xe59ab8, 0.44);
             const body = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 26), furMat);
-            body.scale.set(1.06, 0.94, 1.12);
-            body.position.set(0, 0.52, -0.04);
-            body.castShadow = true;
+            body.scale.set(1.06, 0.94, 1.12); body.position.set(0, 0.52, -0.04); body.castShadow = true;
             bodyGroup.add(body);
 
             const belly = new THREE.Mesh(new THREE.SphereGeometry(0.60, 22, 22), bellyMat);
-            belly.scale.set(0.96, 0.86, 0.84);
-            belly.position.set(0, 0.44, 0.34);
+            belly.scale.set(0.96, 0.86, 0.84); belly.position.set(0, 0.44, 0.34);
             bodyGroup.add(belly);
 
             const head = new THREE.Group();
@@ -2361,14 +2291,12 @@ body {{
             parts.head = head;
 
             const face = new THREE.Mesh(new THREE.SphereGeometry(0.48, 28, 24), furMat);
-            face.scale.set(1.16, 0.92, 0.96);
-            face.castShadow = true;
+            face.scale.set(1.16, 0.92, 0.96); face.castShadow = true;
             head.add(face);
 
             [-1, 1].forEach(side => {{
                 const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.25, 18, 18), bellyMat);
-                cheek.scale.set(1.05, 0.92, 0.92);
-                cheek.position.set(side * 0.34, -0.12, 0.28);
+                cheek.scale.set(1.05, 0.92, 0.92); cheek.position.set(side * 0.34, -0.12, 0.28);
                 head.add(cheek);
 
                 const earPivot = new THREE.Group();
@@ -2377,21 +2305,18 @@ body {{
                 ear.scale.set(1.0, 1.0, 0.42);
                 earPivot.add(ear);
                 const earIn = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), pink);
-                earIn.scale.set(1.0, 1.0, 0.35);
-                earIn.position.z = 0.04;
+                earIn.scale.set(1.0, 1.0, 0.35); earIn.position.z = 0.04;
                 earPivot.add(earIn);
                 head.add(earPivot);
                 if (side < 0) parts.earL = earPivot; else parts.earR = earPivot;
             }});
 
             const nose = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 14), pink);
-            nose.scale.set(1.2, 0.85, 0.9);
-            nose.position.set(0, -0.04, 0.50);
+            nose.scale.set(1.2, 0.85, 0.9); nose.position.set(0, -0.04, 0.50);
             head.add(nose);
 
             addRealisticEyes(head, 0.22, 0.12, 0.40, 0.088, false);
 
-            // Передние и задние лапки с пальчиками
             [[-0.30, 0.22, 0.56], [0.30, 0.22, 0.56]].forEach(([x, y, z]) => {{
                 addPawWithToes(bodyGroup, x, y, z, pink, 0.72);
             }});
@@ -2405,19 +2330,15 @@ body {{
             parts.tail = tail;
 
         }} else {{
-            // Реалистичная 3D-птица с послойным оперением
             const beakMat = solidMat(0xf59e0b, 0.28, 0.12);
             const legMat = solidMat(0xd97706, 0.45);
 
             const body = new THREE.Mesh(new THREE.SphereGeometry(0.58, 30, 26), furMat);
-            body.scale.set(0.92, 0.90, 1.32);
-            body.position.set(0, 0.58, -0.04);
-            body.castShadow = true;
+            body.scale.set(0.92, 0.90, 1.32); body.position.set(0, 0.58, -0.04); body.castShadow = true;
             bodyGroup.add(body);
 
             const breast = new THREE.Mesh(new THREE.SphereGeometry(0.47, 24, 22), bellyMat);
-            breast.scale.set(0.90, 0.86, 0.96);
-            breast.position.set(0, 0.48, 0.28);
+            breast.scale.set(0.90, 0.86, 0.96); breast.position.set(0, 0.48, 0.28);
             bodyGroup.add(breast);
 
             const head = new THREE.Group();
@@ -2429,39 +2350,31 @@ body {{
             skull.castShadow = true;
             head.add(skull);
 
-            // Хохолок из перьев
             for (let c = 0; c < 4; c++) {{
                 const crest = new THREE.Mesh(new THREE.ConeGeometry(0.058, 0.28 - c * 0.02, 8), secMat);
-                crest.position.set(0, 0.42 - c * 0.04, 0.04 - c * 0.11);
-                crest.rotation.x = -0.22 - c * 0.26;
+                crest.position.set(0, 0.42 - c * 0.04, 0.04 - c * 0.11); crest.rotation.x = -0.22 - c * 0.26;
                 head.add(crest);
             }}
 
-            // Двусоставной клюв (нижняя часть открывается при чириканье)
             const beakTop = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 16), beakMat);
-            beakTop.rotation.x = Math.PI / 2 + 0.08;
-            beakTop.position.set(0, -0.01, 0.48);
+            beakTop.rotation.x = Math.PI / 2 + 0.08; beakTop.position.set(0, -0.01, 0.48);
             head.add(beakTop);
 
             const jaw = new THREE.Group();
             jaw.position.set(0, -0.06, 0.34);
             const beakBot = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.26, 14), beakMat);
-            beakBot.rotation.x = Math.PI / 2 - 0.12;
-            beakBot.position.set(0, -0.02, 0.10);
+            beakBot.rotation.x = Math.PI / 2 - 0.12; beakBot.position.set(0, -0.02, 0.10);
             jaw.add(beakBot);
             head.add(jaw);
             parts.jaw = jaw;
 
             addRealisticEyes(head, 0.21, 0.08, 0.28, 0.078, false);
 
-            // Многослойные крылья из перьев
             [-1, 1].forEach(side => {{
                 const wingPivot = new THREE.Group();
                 wingPivot.position.set(side * 0.52, 0.66, 0.04);
                 const mainWing = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 16), secMat);
-                mainWing.scale.set(0.24, 0.72, 1.48);
-                mainWing.position.set(side * 0.12, -0.06, -0.14);
-                mainWing.castShadow = true;
+                mainWing.scale.set(0.24, 0.72, 1.48); mainWing.position.set(side * 0.12, -0.06, -0.14); mainWing.castShadow = true;
                 wingPivot.add(mainWing);
                 for (let f = 0; f < 3; f++) {{
                     const feather = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), f === 1 ? bellyMat : secMat);
@@ -2473,36 +2386,29 @@ body {{
                 if (side < 0) parts.wingL = wingPivot; else parts.wingR = wingPivot;
             }});
 
-            // Веерный хвост из 5 перьев
             const tail = new THREE.Group();
             tail.position.set(0, 0.48, -0.74);
             for (let f = -2; f <= 2; f++) {{
                 const plume = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.78, 6), f === 0 ? bellyMat : secMat);
-                plume.rotation.x = -Math.PI / 2 - 0.28;
-                plume.rotation.z = f * 0.12;
-                plume.scale.set(1.0, 1.0, 0.24);
+                plume.rotation.x = -Math.PI / 2 - 0.28; plume.rotation.z = f * 0.12; plume.scale.set(1.0, 1.0, 0.24);
                 plume.position.set(f * 0.08, 0.06, -0.28);
                 tail.add(plume);
             }}
             bodyGroup.add(tail);
             parts.tail = tail;
 
-            // Лапки с пальчиками
             [-0.22, 0.22].forEach(x => {{
                 const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.48, 10), legMat);
                 leg.position.set(x, 0.06, 0.04);
                 bodyGroup.add(leg);
                 [-0.12, 0, 0.12].forEach(ang => {{
                     const toe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.014, 0.24, 8), legMat);
-                    toe.rotation.x = Math.PI / 2;
-                    toe.rotation.z = ang * 2.5;
-                    toe.position.set(x + ang * 0.45, -0.17, 0.14);
+                    toe.rotation.x = Math.PI / 2; toe.rotation.z = ang * 2.5; toe.position.set(x + ang * 0.45, -0.17, 0.14);
                     bodyGroup.add(toe);
                 }});
             }});
         }}
 
-        // Интерактивное управление (крутить 360° и гладить)
         let rotY = 0.38;
         let rotX = 0.06;
         let dragging = false;
@@ -2515,8 +2421,7 @@ body {{
             if (!INTERACTIVE) return;
             dragging = true;
             movedDist = 0;
-            lastX = x;
-            lastY = y;
+            lastX = x; lastY = y;
             if (mode === "pet") triggerPetReaction(x, y, true);
         }}
 
@@ -2528,11 +2433,11 @@ body {{
             movedDist += Math.hypot(dx, dy);
 
             if (mode === "rotate") {{
-                rotY += dx * 0.012;
-                rotX = Math.max(-0.52, Math.min(0.62, rotX + dy * 0.008));
+                rotY += dx * 0.011;
+                rotX = Math.max(-0.48, Math.min(0.58, rotX + dy * 0.007));
             }} else {{
                 petStrokeAccum += Math.hypot(dx, dy);
-                if (petStrokeAccum > 28) {{
+                if (petStrokeAccum > 38) {{
                     petStrokeAccum = 0;
                     triggerPetReaction(x, y, true);
                 }}
@@ -2568,68 +2473,71 @@ body {{
         }});
 
         let t = 0;
-        let nextBlink = 2.8;
+        let nextBlink = 3.0;
         let blinkPhase = 0;
 
         function animate() {{
             requestAnimationFrame(animate);
-            t += 0.024;
+            t += 0.022;
 
-            if (!INTERACTIVE) rotY += 0.013;
-            else if (!dragging) rotY += 0.0032;
+            if (!INTERACTIVE) rotY += 0.012;
+            else if (!dragging) rotY += 0.0025;
 
-            happyEnergy = Math.max(0, happyEnergy - 0.018);
-            voicePulse = Math.max(0, voicePulse - 0.055);
+            // Плавное затухание без резких скачков
+            affectionTarget = Math.max(0, affectionTarget - 0.006);
+            affectionSmooth = lerp(affectionSmooth, affectionTarget, 0.07);
+            voiceTarget = Math.max(0, voiceTarget - 0.035);
+            voiceSmooth = lerp(voiceSmooth, voiceTarget, 0.16);
 
-            // Естественное дыхание и радостная пружинка
-            const breath = 1 + Math.sin(t * 2.1) * 0.018;
-            const bounce = Math.max(0, Math.sin(t * (2.6 + happyEnergy * 5.2)) * (0.025 + happyEnergy * 0.095));
+            // Мягкое, спокойное дыхание и лёгкий подъём тела (никогда не искажает пропорции и не «дёргает»)
+            const breath = 1 + Math.sin(t * 2.0) * 0.015;
+            const gentleLift = Math.max(0, Math.sin(t * 2.4)) * (0.015 + affectionSmooth * 0.045);
 
             pet.rotation.y = rotY;
             pet.rotation.x = rotX;
-            pet.position.y = bounce;
-            bodyGroup.scale.set(breath, 1 + (breath - 1) * 0.8, breath);
+            pet.position.y = gentleLift;
+            bodyGroup.scale.set(breath, 1 + (breath - 1) * 0.7, breath);
 
-            // Моргание и довольный прищур при поглаживании
-            nextBlink -= 0.024;
+            // Плавное моргание и спокойный прищур при поглаживании
+            nextBlink -= 0.022;
             if (nextBlink <= 0 && blinkPhase <= 0) {{
                 blinkPhase = 1.0;
-                nextBlink = 2.6 + Math.random() * 3.0;
+                nextBlink = 2.8 + Math.random() * 3.2;
             }}
-            if (blinkPhase > 0) blinkPhase = Math.max(0, blinkPhase - 0.14);
+            if (blinkPhase > 0) blinkPhase = Math.max(0, blinkPhase - 0.10);
             const blinkAmount = Math.sin(blinkPhase * Math.PI);
-            const squint = happyEnergy > 0.35 ? 0.35 : 0;
+            const squint = affectionSmooth * 0.42;
             const lidRot = -0.95 + Math.max(blinkAmount * 0.92, squint);
             parts.eyelids.forEach(lid => {{ lid.rotation.x = lidRot; }});
 
             if (parts.head) {{
-                parts.head.rotation.z = Math.sin(t * (1.7 + happyEnergy * 3.6)) * (0.05 + happyEnergy * 0.12);
-                parts.head.rotation.x = Math.sin(t * 2.0) * 0.035 - happyEnergy * 0.10;
+                parts.head.rotation.z = Math.sin(t * 1.5) * (0.03 + affectionSmooth * 0.06);
+                parts.head.rotation.x = Math.sin(t * 1.8) * 0.025 - affectionSmooth * 0.07;
             }}
             if (parts.jaw) {{
-                parts.jaw.rotation.x = voicePulse * 0.42;
+                parts.jaw.rotation.x = voiceSmooth * 0.34;
             }}
             if (parts.tail) {{
-                const wagSpeed = PET_TYPE === "dog" ? (5.2 + happyEnergy * 10) : (2.6 + happyEnergy * 5);
-                const wagAmp = PET_TYPE === "dog" ? (0.30 + happyEnergy * 0.34) : (0.18 + happyEnergy * 0.22);
+                const wagSpeed = PET_TYPE === "dog" ? (4.2 + affectionSmooth * 3.2) : (2.0 + affectionSmooth * 1.8);
+                const wagAmp = PET_TYPE === "dog" ? (0.20 + affectionSmooth * 0.22) : (0.12 + affectionSmooth * 0.14);
                 parts.tail.rotation.z = Math.sin(t * wagSpeed) * wagAmp;
             }}
             if (parts.tailTip) {{
-                parts.tailTip.rotation.z = Math.sin(t * 3.2 - 0.8) * 0.24;
+                parts.tailTip.rotation.z = Math.sin(t * 2.6 - 0.7) * 0.18;
             }}
             if (parts.wingL && parts.wingR) {{
-                const flap = Math.sin(t * (4.0 + happyEnergy * 10 + voicePulse * 10)) * (0.18 + happyEnergy * 0.44 + voicePulse * 0.25);
-                parts.wingL.rotation.z = 0.12 + flap;
-                parts.wingR.rotation.z = -0.12 - flap;
+                const flap = Math.sin(t * 3.4) * (0.08 + affectionSmooth * 0.22 + voiceSmooth * 0.16);
+                parts.wingL.rotation.z = 0.10 + flap;
+                parts.wingR.rotation.z = -0.10 - flap;
             }}
             if (parts.earL && parts.earR) {{
-                const twitch = Math.sin(t * 4.8) * (0.03 + happyEnergy * 0.16);
+                const twitch = Math.sin(t * 3.2) * (0.02 + affectionSmooth * 0.07);
                 parts.earL.rotation.x = twitch;
                 parts.earR.rotation.x = -twitch;
             }}
 
-            ring.rotation.z = t * 0.32;
-            ring2.rotation.z = -t * 0.22;
+            ring.rotation.z = t * 0.28;
+            ring2.rotation.z = -t * 0.20;
 
             renderer.render(scene, camera);
         }}
