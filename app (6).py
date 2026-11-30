@@ -794,8 +794,24 @@ div[data-testid="stChatMessage"] iframe {
     }
 }
 
-/* Специальная лёгкая GPU-оптимизация для телефонов: круг крутится плавно, лагов нет */
+/* Усиленная оптимизация под телефоны: минимум нагрузки на GPU, память и тач-скролл */
 @media (max-width: 768px) {
+    .kafi-grid-overlay, .kafi-pulse-ring, .kafi-center-halo, .kafi-orb-ring-tilt {
+        display: none !important;
+    }
+    .kafi-decor-layer {
+        display: none !important;
+    }
+    div[data-testid="stChatMessage"] {
+        content-visibility: visible !important;
+        contain-intrinsic-size: auto !important;
+        transition: none !important;
+        animation: none !important;
+    }
+    .kafi-chat-transition-wrap {
+        animation: none !important;
+    }
+
     .block-container {
         padding-top: 2.6rem !important;
         padding-left: 0.55rem !important;
@@ -1833,7 +1849,7 @@ body {{
 
     // ================== ПРОЦЕДУРНЫЕ ТЕКСТУРЫ ШЕРСТИ / ПЕРЬЕВ + BUMP MAP ==================
     function createCoatTextures(THREE, coatCfg) {{
-        const size = 512;
+        const size = ((window.innerWidth || 800) <= 768) ? 256 : 512;
         const colCanvas = document.createElement("canvas");
         colCanvas.width = size; colCanvas.height = size;
         const ctx = colCanvas.getContext("2d");
@@ -1918,7 +1934,8 @@ body {{
                 }}
             }}
         }} else {{
-            for (let i = 0; i < 4200; i++) {{
+            const hairCount = ((window.innerWidth || 800) <= 768) ? 1100 : 3200;
+            for (let i = 0; i < hairCount; i++) {{
                 const x = Math.random() * size;
                 const y = Math.random() * size;
                 const len = 7 + Math.random() * 11;
@@ -1983,10 +2000,11 @@ body {{
         camera.position.set(0, 1.32, INTERACTIVE ? 4.25 : 3.75);
         camera.lookAt(0, 0.48, 0);
 
-        const renderer = new THREE.WebGLRenderer({{ antialias: true, alpha: true }});
+        const isMobileViewport = (window.innerWidth || w) <= 768;
+        const renderer = new THREE.WebGLRenderer({{ antialias: !isMobileViewport, alpha: true, powerPreference: "high-performance" }});
         renderer.setSize(w, h);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.shadowMap.enabled = true;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.25 : 1.75));
+        renderer.shadowMap.enabled = !isMobileViewport;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         if (THREE.ACESFilmicToneMapping) {{
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2954,32 +2972,13 @@ def get_dynamic_system_prompt(base_role: str, task_type: str) -> str:
     return f"{base_role} {core_rules}"
 
 def stream_answer_smoothly(text: str, image_b64: str | None = None) -> None:
-    """Быстрый и лёгкий вывод ответа без блокировки сервера и лагов на слабых устройствах."""
+    """Мгновенный вывод ответа без лишних перерисовок и задержек на телефонах."""
     if image_b64:
         try:
             st.image(base64.b64decode(image_b64), caption="Сгенерированное изображение", use_container_width=True)
         except Exception:
             pass
-
-    if not text or not text.strip():
-        return
-
-    placeholder = st.empty()
-    lines = text.splitlines(keepends=True)
-    steps = min(5, max(2, len(lines)))
-    chunk_size = max(1, (len(lines) + steps - 1) // steps)
-    built = ""
-    for i in range(0, len(lines), chunk_size):
-        built += "".join(lines[i : i + chunk_size])
-        is_last = (i + chunk_size) >= len(lines)
-        if is_last:
-            placeholder.markdown(built)
-        else:
-            fence = "\n```" if built.count("```") % 2 == 1 else ""
-            placeholder.markdown(built + fence + " ▌")
-            time.sleep(0.012)
-
-    placeholder.empty()
+    return
 
 
 def render_message_content(msg: dict[str, Any], msg_key: str, is_latest: bool = False) -> None:
