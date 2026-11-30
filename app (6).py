@@ -1045,13 +1045,13 @@ def enforce_optional_password_gate() -> None:
 
 
 def check_antispam_rate_limit() -> str | None:
-    """Антибот / антиспам-ограничитель: защищает API-ключ от массового флуда."""
+    """Мягкий антиспам-ограничитель: не блокирует обычные сообщения и длинные тексты."""
     now = time.time()
     stamps: list[float] = [ts for ts in st.session_state.get("kafi_req_ts", []) if now - ts < 60.0]
-    if stamps and (now - stamps[-1]) < 2.2:
-        return "⏳ Подожди пару секунд перед следующим запросом (защита от спама)."
-    if len(stamps) >= 12:
-        return "🛡️ Слишком много запросов за минуту. Подожди немного перед следующим сообщением."
+    if stamps and (now - stamps[-1]) < 0.45:
+        return "⏳ Секунду, обрабатываю предыдущий запрос..."
+    if len(stamps) >= 30:
+        return "🛡️ Слишком много запросов за минуту. Подожди пару секунд."
     stamps.append(now)
     st.session_state.kafi_req_ts = stamps
     return None
@@ -3520,11 +3520,15 @@ if submission or upgrade_prompt:
     if rate_err:
         st.warning(rate_err)
         st.stop()
-    if submission:
-        user_text = submission.text or ""
-        uploaded_files = list(submission.files) if submission.files else []
+    if submission is not None:
+        if hasattr(submission, "text"):
+            user_text = submission.text or ""
+            uploaded_files = list(submission.files) if getattr(submission, "files", None) else []
+        else:
+            user_text = str(submission)
+            uploaded_files = []
     else:
-        user_text = upgrade_prompt
+        user_text = upgrade_prompt or ""
         uploaded_files = []
 
     file_names = [f.name for f in uploaded_files]
@@ -3756,3 +3760,4 @@ def get_mode_summary_lines() -> list[str]:
             f"думает до: {info.get('thinking_code', 0)} токенов)"
         )
     return summary
+    
