@@ -42,6 +42,7 @@ for _legacy_path in ("kafi_chats_history.json", ".kafi_sessions", ".kafi_vaults"
 
 # Точный список всех ИИ студии в запрошенном порядке
 AI_MODES: list[str] = [
+    "🚀 FlashSprint",
     "⚡ TurboKafi",
     "☕ Kafi",
     "🌌 Spation",
@@ -51,6 +52,17 @@ AI_MODES: list[str] = [
 ]
 
 MODE_META: dict[str, dict[str, Any]] = {
+    "🚀 FlashSprint": {
+        "short": "FlashSprint",
+        "tier": "Ultra Fast",
+        "desc": "Самый быстрый режим • короткие ответы и мгновенная реакция",
+        "accent": "#22D3EE",
+        "secondary": "#38BDF8",
+        "thinking_default": 0,
+        "thinking_code": 0,
+        "use_search": False,
+        "timeout_base": 5,
+    },
     "⚡ TurboKafi": {
         "short": "TurboKafi",
         "tier": "Fast + Smart Code",
@@ -1141,6 +1153,8 @@ def get_genai_client(key: str) -> genai.Client:
 
 client = get_genai_client(api_key)
 
+# Отдельный сверхбыстрый режим использует lite-модель и резервный вызов.
+MODEL_ULTRA_FAST = "gemini-2.5-flash-lite"
 MODEL_LITE = "gemini-2.5-flash-lite"
 MODEL_FAST = "gemini-2.5-flash"
 MODEL_PRO = "gemini-2.5-pro"
@@ -1991,6 +2005,25 @@ def run_export_9_ultra(
                 return candidate
     return final_ans
 
+# Панель ввода находится сверху: новые сообщения появляются ниже, как в ленте чата.
+with st.container():
+    st.markdown("### 💬 Новый запрос")
+    col_mode, col_input = st.columns([2.4, 4.6], vertical_alignment="bottom")
+    with col_mode:
+        mode = st.selectbox(
+            "ИИ",
+            AI_MODES,
+            index=0,
+            format_func=lambda item: f"{item} — {MODE_META.get(item, {}).get('desc', '')}",
+            label_visibility="collapsed",
+            key="ai_mode_selector",
+        )
+    with col_input:
+        submission = st.chat_input(
+            "Напиши запрос или прикрепи файл/.zip...",
+            accept_file="multiple",
+        )
+
 st.markdown(f'<div class="kafi-chat-transition-wrap" data-chat-id="{active_id}">', unsafe_allow_html=True)
 total_msgs = len(current_chat["messages"])
 for idx, msg in enumerate(current_chat["messages"]):
@@ -2010,25 +2043,6 @@ for idx, msg in enumerate(current_chat["messages"]):
 
 
 st.markdown('</div>', unsafe_allow_html=True)
-
-with st.container():
-    col_mode, col_input = st.columns([2.4, 4.6], vertical_alignment="bottom")
-    with col_mode:
-        mode = st.selectbox(
-            "ИИ",
-            AI_MODES,
-            index=0,
-            label_visibility="collapsed",
-            key="ai_mode_selector",
-        )
-        _cur_desc = MODE_META.get(mode, {}).get("desc", "")
-        if _cur_desc:
-            st.caption(f"💡 {_cur_desc}")
-    with col_input:
-        submission = st.chat_input(
-            "Запрос, 3D-игра, арт/фото или прикрепи файлы/.zip...",
-            accept_file="multiple",
-        )
 
 upgrade_prompt = st.session_state.pending_upgrade_prompt
 if upgrade_prompt:
@@ -2165,6 +2179,18 @@ if submission or upgrade_prompt:
                 answer_text = verified_text if not verified_text.startswith("Сервер временно перегружен") else draft_text
             else:
                 answer_text = draft_text
+
+        elif mode == "🚀 FlashSprint":
+            badge = mode
+            if gen_img_b64 or gen_img_url:
+                answer_text = f"Готово! Сгенерировал изображение по запросу: **{user_text.strip()}** ✨"
+            else:
+                render_rgb_countdown(status_box, f"FlashSprint • {task_label_ru}", est_sec)
+                flash_cfg = types.GenerateContentConfig(system_instruction=sys_prompt)
+                answer_text = generate_reliable(
+                    [(MODEL_ULTRA_FAST, flash_cfg, 8), (MODEL_LITE, flash_cfg, 12)],
+                    contents,
+                )
 
         elif mode == "⚡ TurboKafi":
             badge = mode
